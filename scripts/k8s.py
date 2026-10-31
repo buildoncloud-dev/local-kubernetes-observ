@@ -78,7 +78,7 @@ def ensure_tools() -> None:
 
 def kind_bin() -> str:
     local = ROOT / ".bin" / ("kind.exe" if os.name == "nt" else "kind")
-    if local.exists():
+    if local.exists() and local.stat().st_size > 0:
         return str(local)
     found = shutil.which("kind")
     if found:
@@ -86,13 +86,20 @@ def kind_bin() -> str:
 
     os_name = "windows" if os.name == "nt" else ("darwin" if sys.platform == "darwin" else "linux")
     arch = "arm64" if platform.machine().lower() in ("arm64", "aarch64") else "amd64"
+    # Release assets are named kind-<os>-<arch> with no .exe, even on Windows.
     url = f"https://kind.sigs.k8s.io/dl/{KIND_VERSION}/kind-{os_name}-{arch}"
-    if os_name == "windows":
-        url += ".exe"
 
     local.parent.mkdir(parents=True, exist_ok=True)
     print(f"downloading kind {KIND_VERSION} -> {local}", flush=True)
-    urllib.request.urlretrieve(url, local)
+    try:
+        urllib.request.urlretrieve(url, local)
+    except Exception as exc:
+        local.unlink(missing_ok=True)
+        raise SystemExit(
+            f"could not download kind from {url}: {exc}\n"
+            "Install it yourself (https://kind.sigs.k8s.io/docs/user/quick-start/#installation) "
+            "and make sure `kind` is on PATH, then re-run."
+        )
     try:
         local.chmod(0o755)
     except OSError:

@@ -12,10 +12,15 @@ Exit code 0 only if every assertion passes.
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 import threading
 import time
 import urllib.parse
+
+# sys.path[0] is not always the script directory (python -P / safe_path builds),
+# so make the sibling helper modules importable explicitly.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import burnrate
 import k8s

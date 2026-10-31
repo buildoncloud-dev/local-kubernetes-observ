@@ -11,8 +11,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import urllib.parse
+
+# sys.path[0] is not always the script directory (python -P / safe_path builds).
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import k8s
 

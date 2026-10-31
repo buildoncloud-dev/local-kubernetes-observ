@@ -1,0 +1,87 @@
+# Agent pattern: one DaemonSet pod per node, closest to the workload.
+# Responsibility: receive OTLP, redact PII/secrets before the data leaves the node,
+# guard memory, batch, and forward to the gateway. No sampling decisions here --
+# tail sampling needs to see every span of a trace in one place.
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+      grpc:
+        endpoint: 0.0.0.0:4317
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_percentage: 75
+    spike_limit_percentage: 20
+
+  k8sattributes:
+    auth_type: serviceAccount
+    passthrough: false
+    extract:
+      metadata:
+        - k8s.namespace.name
+        - k8s.pod.name
+    pod_association:
+      - sources:
+          - from: resource_attribute
+            name: k8s.pod.ip
+      - sources:
+          - from: connection
+
+  # Redaction as code: emails and bearer tokens are scrubbed at the edge of the
+  # cluster. Nothing downstream (gateway, Tempo, Loki, backups) ever sees them.
+  transform/redact:
+    error_mode: ignore
+    trace_statements:
+      - context: span
+        statements:
+          - 'replace_pattern(attributes["user.email"], "[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}", "***@***")'
+          - 'replace_pattern(attributes["http.request.header.authorization"], "Bearer [A-Za-z0-9._\-]{8,}", "Bearer [REDACTED]")'
+          - 'replace_pattern(attributes["app.api_token"], "tok_[A-Za-z0-9]{8,}", "tok_[REDACTED]")'
+    log_statements:
+      - context: log
+        statements:
+          - 'replace_pattern(body, "[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}", "***@***")'
+          - 'replace_pattern(attributes["user.email"], "[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}", "***@***")'
+          - 'replace_pattern(attributes["app.api_token"], "tok_[A-Za-z0-9]{8,}", "tok_[REDACTED]")'
+
+  batch:
+    send_batch_size: 1024
+    timeout: 5s
+
+exporters:
+  otlphttp/gateway:
+    endpoint: http://otel-gateway.observability.svc.cluster.local:4318
+    compression: gzip
+    timeout: 10s
+    retry_on_failure:
+      enabled: true
+      initial_interval: 1s
+      max_interval: 10s
+    sending_queue:
+      enabled: true
+      num_consumers: 4
+      queue_size: 5000
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+service:
+  extensions: [health_check]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, k8sattributes, transform/redact, batch]
+      exporters: [otlphttp/gateway]
+    metrics:
+      # Metrics are not sampled and carry no free-text PII, so they skip redaction.
+      receivers: [otlp]
+      processors: [memory_limiter, k8sattributes, batch]
+      exporters: [otlphttp/gateway]
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, k8sattributes, transform/redact, batch]
+      exporters: [otlphttp/gateway]

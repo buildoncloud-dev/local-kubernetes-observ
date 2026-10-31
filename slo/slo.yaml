@@ -1,0 +1,48 @@
+# SLOs as code. Sloth-compatible PrometheusServiceLevel format; slo/generate.py
+# turns this into Prometheus recording + multi-window multi-burn-rate alert rules
+# (deploy/generated/slo-rules.yaml) so the spec is the only thing a human edits.
+#
+# Window maths, for reference:
+#   burn rate B  <=>  the error ratio is B x (1 - objective)
+#   threshold    =   burnRate x error_budget
+#   availability: budget 0.5% -> 1h page fires above 14.4 x 0.5% = 7.2% errors
+#   latency:      budget 5%   -> 10m page fires above 14.4 x 5%   = 72% slow
+apiVersion: sloth.slok.dev/v1
+kind: PrometheusServiceLevel
+metadata:
+  name: web
+  namespace: observability
+spec:
+  service: web
+  labels:
+    team: platform
+    slo_source: git
+  slos:
+    - name: availability
+      description: "99.5% of /checkout requests return a non-5xx status"
+      objective: 99.5
+      sli:
+        events:
+          errorQuery: sum(rate(app_requests_total{service_name="web",route="/checkout",status_class="5xx"}[{{.window}}]))
+          totalQuery: sum(rate(app_requests_total{service_name="web",route="/checkout"}[{{.window}}]))
+      alerting:
+        name: WebAvailability
+        windows:
+          - { burnRate: 14.4, longWindow: 1h, shortWindow: 5m, severity: page }
+          - { burnRate: 6, longWindow: 6h, shortWindow: 30m, severity: page }
+          - { burnRate: 1, longWindow: 3d, shortWindow: 6h, severity: ticket }
+
+    - name: latency
+      description: "95% of /checkout requests complete in under 300ms (p95 < 300ms)"
+      objective: 95
+      sli:
+        events:
+          errorQuery: sum(rate(app_requests_slow_total{service_name="web",route="/checkout"}[{{.window}}]))
+          totalQuery: sum(rate(app_requests_total{service_name="web",route="/checkout"}[{{.window}}]))
+      alerting:
+        name: WebLatency
+        windows:
+          # A 10m window here on purpose: a latency SLO at 95% has a 5% budget, so a
+          # 10m/2m pair is a fast, honest "your p95 is gone" ticket, not a page.
+          - { burnRate: 14.4, longWindow: 10m, shortWindow: 2m, severity: page }
+          - { burnRate: 6, longWindow: 6h, shortWindow: 30m, severity: ticket }

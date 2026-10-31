@@ -1,0 +1,94 @@
+# Helm values for kube-prometheus-stack (Prometheus + Alertmanager + Grafana).
+# Everything the demo depends on is expressed here or in deploy/: no clickops.
+grafana:
+  enabled: true
+  adminPassword: admin
+  defaultDashboardsEnabled: true
+  testFramework:
+    enabled: false
+  service:
+    type: NodePort
+    nodePort: 30300
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 300m
+      memory: 512Mi
+  # Our dashboards and datasources arrive as labelled ConfigMaps, from Git.
+  sidecar:
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
+      labelValue: "1"
+      searchNamespace: ALL
+      folderAnnotation: grafana_folder
+    datasources:
+      enabled: true
+      label: grafana_datasource
+      labelValue: "1"
+      searchNamespace: ALL
+
+prometheus:
+  enabled: true
+  service:
+    type: NodePort
+    nodePort: 30090
+  prometheusSpec:
+    retention: 6h
+    scrapeInterval: 15s
+    evaluationInterval: 30s
+    walCompression: true
+    # Pick up every PrometheusRule / ServiceMonitor in the cluster, including the
+    # ones generated from slo/slo.yaml.
+    ruleSelectorNilUsesHelmValues: false
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    resources:
+      requests:
+        cpu: 100m
+        memory: 512Mi
+      limits:
+        cpu: 1000m
+        memory: 1Gi
+    # Two scrape jobs, both about the telemetry pipeline itself:
+    #   :8889 -> OTLP metrics converted by the gateway's prometheus exporter
+    #   :8888 -> the collector's own metrics (spans in vs spans sent to Tempo)
+    extraScrapeConfigs: |
+      - job_name: otel-gateway-app-metrics
+        scrape_interval: 15s
+        scrape_timeout: 10s
+        static_configs:
+          - targets: ["otel-gateway.observability.svc.cluster.local:8889"]
+      - job_name: otel-collector-internal
+        scrape_interval: 15s
+        scrape_timeout: 10s
+        static_configs:
+          - targets: ["otel-gateway.observability.svc.cluster.local:8888"]
+
+alertmanager:
+  enabled: true
+  alertmanagerSpec:
+    resources:
+      requests:
+        cpu: 20m
+        memory: 64Mi
+      limits:
+        cpu: 200m
+        memory: 256Mi
+
+# Not needed for the SLO story and they cost ~200Mi of RAM on a laptop.
+nodeExporter:
+  enabled: false
+kubeStateMetrics:
+  enabled: false
+
+prometheusOperator:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 300m
+      memory: 256Mi

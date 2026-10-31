@@ -1,0 +1,111 @@
+# Gateway pattern: a single Deployment that owns cluster-wide decisions.
+#
+# It runs tail sampling, which is inherently stateful per trace: every span of a
+# trace must land on the same instance. That is why this is one replica (see
+# README -> "what I would do in production" for the trace-aware routing answer).
+#
+# Redaction already happened in the agent; this tier only makes decisions and
+# fans out to the three backends.
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+      grpc:
+        endpoint: 0.0.0.0:4317
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_percentage: 75
+    spike_limit_percentage: 20
+
+  k8sattributes:
+    auth_type: serviceAccount
+    passthrough: false
+    extract:
+      metadata:
+        - k8s.namespace.name
+        - k8s.pod.name
+    pod_association:
+      - sources:
+          - from: resource_attribute
+            name: k8s.pod.ip
+      - sources:
+          - from: connection
+
+  # The sampling policy, versioned in Git: keep every trace that failed, keep
+  # every trace slower than 500ms (the SLO threshold is 300ms, so this keeps a
+  # useful buffer around it), keep 10% of everything else.
+  tail_sampling:
+    decision_wait: 10s
+    num_traces: 50000
+    expected_new_traces_per_sec: 200
+    policies:
+      - name: keep-errors
+        type: status_code
+        status_code:
+          status_codes: [ERROR]
+      - name: keep-slow
+        type: latency
+        latency:
+          threshold_ms: 500
+      - name: baseline-10pct
+        type: probabilistic
+        probabilistic:
+          sampling_percentage: 10
+
+  batch:
+    send_batch_size: 2048
+    timeout: 5s
+
+exporters:
+  otlp/tempo:
+    endpoint: tempo.observability.svc.cluster.local:4317
+    tls:
+      insecure: true
+    retry_on_failure:
+      enabled: true
+    sending_queue:
+      enabled: true
+
+  loki:
+    endpoint: http://loki.observability.svc.cluster.local:3100/loki/api/v1/push
+    labels:
+      resource:
+        service.name: service_name
+        service.namespace: service_namespace
+        deployment.environment: env
+
+  # OTLP metrics -> Prometheus scrape endpoint. resource_to_telemetry_conversion
+  # turns resource attributes into labels, which is what gives us service_name.
+  prometheus:
+    endpoint: 0.0.0.0:8889
+    resource_to_telemetry_conversion:
+      enabled: true
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+service:
+  extensions: [health_check]
+  telemetry:
+    # Own metrics on :8888 (otelcol_receiver_accepted_spans etc.) are how `make
+    # measure` proves the tail-sampling savings. Keep it normal level.
+    metrics:
+      level: normal
+      address: 0.0.0.0:8888
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, k8sattributes, tail_sampling, batch]
+      exporters: [otlp/tempo]
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, k8sattributes, batch]
+      exporters: [prometheus]
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, k8sattributes, batch]
+      exporters: [loki]

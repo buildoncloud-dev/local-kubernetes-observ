@@ -1,0 +1,61 @@
+# Datasources as code. Loaded by the Grafana sidecar (label grafana_datasource=1),
+# not by the Helm chart, so the uids the dashboards reference are ours.
+#
+# Correlation is wired both ways:
+#   Tempo -> Loki : tracesToLogsV2 builds a Loki line filter from the trace id
+#   Loki  -> Tempo: derivedFields on trace_id=... opens the trace
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: oac-datasources
+  namespace: observability
+  labels:
+    grafana_datasource: "1"
+data:
+  oac-datasources.yaml: |
+    apiVersion: 1
+    datasources:
+      - name: Prometheus (OAC)
+        uid: oac-prometheus
+        type: prometheus
+        access: proxy
+        url: http://kube-prometheus-stack-prometheus.observability.svc.cluster.local:9090
+        isDefault: true
+        jsonData:
+          timeInterval: 15s
+          httpMethod: POST
+
+      - name: Loki (OAC)
+        uid: oac-loki
+        type: loki
+        access: proxy
+        url: http://loki.observability.svc.cluster.local:3100
+        jsonData:
+          maxLines: 1000
+          derivedFields:
+            - name: trace_id
+              matcherType: regex
+              matcherRegex: 'trace_id=([0-9a-f]{32})'
+              url: '${__value.raw}'
+              datasourceUid: oac-tempo
+
+      - name: Tempo (OAC)
+        uid: oac-tempo
+        type: tempo
+        access: proxy
+        url: http://tempo.observability.svc.cluster.local:3200
+        jsonData:
+          nodeGraph:
+            enabled: true
+          search:
+            hide: false
+          tracesToLogsV2:
+            datasourceUid: oac-loki
+            spanStartTimeShift: '-2m'
+            spanEndTimeShift: '2m'
+            filterByTraceID: false
+            filterBySpanID: false
+            customQuery: '{service_name=~".+"} |= "${__span.traceId}"'
+            tags:
+              - key: service.name
+                value: service_name

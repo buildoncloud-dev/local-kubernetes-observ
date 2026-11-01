@@ -125,9 +125,9 @@ While it runs:
 
 | URL | What |
 | --- | --- |
-| http://localhost:30300 | Grafana, user `admin`, password from the chart Secret (see below) |
-| http://localhost:30090/alerts | Prometheus alerts, `WebAvailabilityBurnRate1h` etc. |
-| http://localhost:30080/checkout | the SLO-bearing endpoint |
+| http://127.0.0.1:30300 | Grafana, user `admin`, password from the chart Secret (see below) |
+| http://127.0.0.1:30090/alerts | Prometheus alerts, `WebAvailabilityBurnRate1h` etc. |
+| http://127.0.0.1:30080/checkout | the SLO-bearing endpoint |
 
 Other useful targets:
 
@@ -150,8 +150,8 @@ kubectl -n observability get secret kube-prometheus-stack-grafana \
 ```
 
 ```bash
-curl "http://localhost:30080/fault?errors=true&latency_ms=1200"   # break it
-curl "http://localhost:30080/fault?errors=false&latency_ms=0"     # fix it
+curl "http://127.0.0.1:30080/fault?errors=true&latency_ms=1200"   # break it
+curl "http://127.0.0.1:30080/fault?errors=false&latency_ms=0"     # fix it
 ```
 
 ---
@@ -300,7 +300,7 @@ sum(rate(otelcol_exporter_sent_spans{exporter="otlp/tempo"}[2m]))
 | `otel-gateway` CrashLoopBackOff | Config rejected. `kubectl -n observability logs deploy/otel-gateway` — usually an indentation error after editing `collector/gateway.yaml`. |
 | Grafana folder empty | Sidecar needs `searchNamespace: ALL` and the label `grafana_dashboard=1`; both are in `charts/kube-prometheus-stack.values.yaml` and `scripts/bundle.py`. |
 | Log panels empty but `make demo` passes | The Loki stream label comes from `labels.resource` in `collector/gateway.yaml`; if a collector upgrade changes that mapping, the panels' `{service_name=...}` selector goes quiet (the demo's assertions fall back to `{job=~".+"}`). |
-| `make measure` says no data | Scrape target `otel-gateway` (:8888) is down, or no traffic yet. `curl localhost:30080/checkout` then retry. |
+| `make measure` says no data | Scrape target `otel-gateway` (:8888) is down, or no traffic yet. `curl 127.0.0.1:30080/checkout` then retry. |
 | Alert never fires | Check the burn rate with `make burnrate`; if the error ratio is under 7.2% the 1h page is correctly silent. |
 | Tempo search returns nothing | `decision_wait: 10s` delays trace completion; wait ~15s after a request. |
 

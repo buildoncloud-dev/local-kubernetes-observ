@@ -47,10 +47,12 @@ IMAGES = [
 
 # Kind maps these host ports in kind/cluster.yaml, so nothing needs port-forward
 # for the demo itself. They mirror the NodePorts exactly: one rule to remember.
+# 127.0.0.1, not localhost: `localhost` prefers ::1 on Windows and the kind port
+# publish is IPv4-only, which adds ~2s to every request before it falls back.
 HOSTS = {
-    "web": os.environ.get("WEB_URL", "http://localhost:30080"),
-    "prometheus": os.environ.get("PROM_URL", "http://localhost:30090"),
-    "grafana": os.environ.get("GRAFANA_URL", "http://localhost:30300"),
+    "web": os.environ.get("WEB_URL", "http://127.0.0.1:30080"),
+    "prometheus": os.environ.get("PROM_URL", "http://127.0.0.1:30090"),
+    "grafana": os.environ.get("GRAFANA_URL", "http://127.0.0.1:30300"),
 }
 HOST_PORTS = {name: urllib.parse.urlparse(url).port for name, url in HOSTS.items()}
 

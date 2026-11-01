@@ -15,10 +15,11 @@ to Prometheus, Tempo and Loki. Grafana is provisioned from Git, and the SLO spec
 burn-rate alert to fire, and prints the measurement of how much trace volume tail
 sampling saved.
 
-> **Status:** written to run end to end, but **not executed in the authoring
-> environment** (no Docker daemon available there). The output block in
-> ["what `make demo` proves"](#what-make-demo-proves) is illustrative; the demo
-> prints the real numbers. See [Limitations](#limitations) for the specific risks.
+> **Verified:** run end to end from a fresh `git clone` on **Windows 11 + Docker
+> Desktop 29.9.2**, kind v0.24.0 (Kubernetes v1.31.0), kube-prometheus-stack 92.17.0,
+> Tempo 1.24.4, Loki 7.5.0, Grafana 13.3.0, OTel Collector 0.111.0 — **6/6 assertions
+> passed**, ~15 minutes wall clock. The numbers quoted in
+> ["what `make demo` proves"](#what-make-demo-proves) are from that run.
 
 ---
 
@@ -109,11 +110,20 @@ on every `make deploy`).
 
 ## How to run
 
-Prerequisites: **Docker** (running, ~6 GB free RAM for the cluster), **kubectl**,
-**helm**, **python 3.10+ with PyYAML**, and three free host ports —
-**30080 / 30090 / 30300** (see [Troubleshooting](#troubleshooting) if one is taken
-or reserved by the OS). `kind` is downloaded automatically to `.bin/` if it is not on
-`PATH`.
+Prerequisites:
+
+* **Docker** installed **and already running** (~6 GB free RAM for the cluster). The
+demo does not start Docker Desktop for you — if the engine is down, `kind` fails with
+`failed to connect to the docker API`.
+* **kubectl** and **helm** (helm 4 works; it only warns that `--atomic` was renamed).
+* **python 3.10+ with PyYAML**. The Makefile calls `python`; on Linux/WSL where the
+interpreter is named `python3`, run `make PY=python3 demo`.
+* **Internet on the first run**: the kind binary (downloaded to `.bin/`), the base
+images, the node image and the three Helm charts are all fetched then.
+* Three free host ports — **30080 / 30090 / 30300** — see
+[Troubleshooting](#troubleshooting) if one is taken or reserved by the OS.
+
+`kind` is downloaded automatically to `.bin/` if it is not on `PATH`.
 
 ```bash
 make demo          # ~15 min: bring-up, 2 min baseline, ~9 min incident, 90 s recovery
@@ -208,6 +218,11 @@ e.g. `WebAvailabilityBurnRate1h`.
 * **Loki → Tempo**: a `derivedFields` regex `trace_id=([0-9a-f]{32})` turns the id in
   the log line into a link that opens the trace.
 
+One wrinkle worth knowing: Tempo's JSON drops a leading zero nibble, so its trace ids
+can come back 31 hex chars long while the log line carries the canonical 32. The
+Tempo → Loki query therefore matches `trace_id=0*<id>`, and `scripts/demo.py` zero-pads
+before comparing.
+
 `trace_id` is deliberately **not** a Loki index label: it is unique per request, so it
 would shard Loki into millions of streams. A line filter plus structured metadata gives
 the same click-through at a sane cardinality.
@@ -239,28 +254,37 @@ Assertions:
 5. both dashboards exist in Grafana (they came from ConfigMaps, not clicks)
 6. ≥ 5 SLO burn-rate alert rules are loaded in Prometheus
 
-Illustrative shape of the output (numbers come from your machine):
+Actual output of the verification run (Windows 11, Docker Desktop, 20 vCPU / 32 GB):
 
 ```
-== 2/5 incident: 100% 5xx + 1.2s DB latency (error budget burn) ==
-  waiting for WebAvailabilityBurnRate1h (timeout 720s)
-  t+  15s  burn(1h)=3.41x     slow(10m)=88.1%   firing=-
-  t+ 120s  burn(1h)=9.02x     slow(10m)=96.4%   firing=-
-  t+ 285s  burn(1h)=15.88x    slow(10m)=99.2%   firing=['WebAvailabilityBurnRate1h']
-  incident result: 13488 req, 100.0% 5xx, p95 1231ms
+  baseline     2400 req   20.0 rps  err   0.00%  p95    48.9ms
+  incident     2080 req    3.9 rps  err 100.00%  p95  1247.6ms
+  recovery     1808 req   20.1 rps  err   0.00%  p95    45.6ms
 
-== 5/5 assertions ==
+  telemetry volume, healthy 2m window : 79.87 -> 7.048 spans/s  (91.18% reduction)
+  telemetry volume, whole campaign    : 34089 -> 12529 spans   (63.25% reduction)
+    (lower than the healthy number on purpose: every error and every slow trace is kept 100%)
+  time to detect (fault -> alert)     : 195s of faulting traffic
+
   [PASS] tail-sampling reduction (healthy traffic) >= 60%
-         88.9%  (38.6 -> 4.3 spans/s)
+         91.18%  (79.87 -> 7.048 spans/s)
   [PASS] availability burn-rate alert fired during the incident
-         WebAvailabilityBurnRate1h after 285s
+         WebAvailabilityBurnRate1h after 195s
   [PASS] trace -> logs correlation (trace id present in both Tempo and Loki)
+         bc96eac8cd10e069d7b8e286522494 found in 2 log line(s)
   [PASS] PII redacted before Loki (raw emails = 0, redacted lines > 0)
+         0 raw / 200 redacted
   [PASS] dashboards provisioned from Git (ConfigMaps)
+         found ['oac-red', 'oac-traces']
   [PASS] SLO burn-rate rules generated and loaded by Prometheus
+         5 rules: WebAvailabilityBurnRate1h, WebAvailabilityBurnRate3d, WebAvailabilityBurnRate6h, ...
   6/6 assertions passed
 DEMO PASSED
 ```
+
+The incident phase runs at ~4 rps, not 25: with 1.2 s of injected latency and 16
+client threads, throughput is latency-bound by construction. The alert still fires in
+~3 minutes because the error *ratio* is 100%.
 
 ---
 
@@ -295,6 +319,10 @@ sum(rate(otelcol_exporter_sent_spans{exporter="otlp/tempo"}[2m]))
 | Symptom | Cause / fix |
 | --- | --- |
 | `helm upgrade` times out | Docker Desktop has too little RAM. Give the VM 6–8 GB; re-run `make up` (it is idempotent). |
+| `failed to connect to the docker API at npipe:...` | Docker Desktop is not running, or its Linux engine is stopped. Start it, wait for the engine, re-run. |
+| Every request takes ~2 s, and only from the host | You are using `localhost`. It resolves to `::1` first while kind publishes on IPv4, so each connection stalls before falling back. Use `127.0.0.1` (all defaults do; override with `WEB_URL`). |
+| `Flag --atomic has been deprecated` | Harmless: helm 4 renamed it to `--rollback-on-failure`. |
+| kind download fails on first run | No internet, or GitHub releases blocked. Install kind from <https://kind.sigs.k8s.io> and put it on `PATH`. |
 | `kind create cluster` fails with `exit status 125` / `ports are not available` | The host port is taken or reserved by the OS (Windows reserves TCP blocks for Hyper-V/WinNAT and `bind()` then fails with *access denied*). `make up` pre-checks the three ports and names them. Fix: change `hostPort` in `kind/cluster.yaml` (leave `containerPort` as the NodePort) and set `WEB_URL` / `PROM_URL` / `GRAFANA_URL` to the new URLs. |
 | `ImagePullBackOff` on `web`/`orders-api` | `kind load docker-image` did not run; `make up` rebuilds and reloads. |
 | `otel-gateway` CrashLoopBackOff | Config rejected. `kubectl -n observability logs deploy/otel-gateway` — usually an indentation error after editing `collector/gateway.yaml`. |
@@ -350,11 +378,12 @@ sum(rate(otelcol_exporter_sent_spans{exporter="otlp/tempo"}[2m]))
 
 ## Limitations
 
-* **Not executed here.** Written against the pinned versions below, but the authoring
-  environment had no Docker daemon, so `make demo` has not been run. Expect to fix one
-  or two environment-specific details on first run (Helm chart value drift is the most
-  likely: chart keys move between major versions — pin `--version` in `scripts/k8s.py`
-  once you know the good one).
+* **Windows-verified, not Linux-verified.** The reference run was Windows 11 + Docker
+  Desktop. On Linux/WSL the Makefile needs `make PY=python3 demo`, and a couple of the
+  findings above are Windows-specific (port exclusions, `::1` preference). Chart
+  versions are not pinned in `scripts/k8s.py`; the run above used
+  kube-prometheus-stack 92.17.0 / Tempo 1.24.4 / Loki 7.5.0 — pin them if you need
+  reproducibility.
 * `services/backend/telemetry.go` and `services/frontend/telemetry.go` are duplicated
   (~200 lines each) to keep each image self-contained. A shared Go module is the
   obvious next refactor.
@@ -370,20 +399,22 @@ sum(rate(otelcol_exporter_sent_spans{exporter="otlp/tempo"}[2m]))
 
 ## Resume bullets
 
-Fill the `<...>` from your own `make demo` output — every one of these is printed by
-the demo, not estimated.
+Every number below is printed by `make demo` (reference-run values inlined);
+substitute yours from your own run.
 
 * Built a GitOps observability platform on **kind** where the OTel Collector
   (agent + gateway), Prometheus, Tempo, Loki and Grafana are entirely version-controlled,
   with a single `make demo` that proves the pipeline end to end in under 20 minutes on a
   laptop.
-* Cut trace write volume by **~<X>%** (`<a>` → `<b>` spans/s, measured from collector
-  metrics) with a tail-sampling policy that keeps **100% of error and >500ms traces**
-  and 10% of the rest — no error trace lost, verified by assertion in the demo.
+* Cut trace write volume by **91%** (**79.87 → 7.05 spans/s**, measured from the
+  collector's own metrics) with a tail-sampling policy that keeps **100% of error and
+  >500ms traces** and 10% of the rest — 63% across the whole fault campaign, because
+  every error trace is kept by design.
 * Encoded **99.5% availability** and **p95 < 300ms** SLOs as Sloth-compatible YAML and
-  generated **<N> multi-window multi-burn-rate alerts** (14.4x/1h+5m …) with a 130-line
-  compiler; the fast-burn page fired **<T> seconds** after fault injection, replacing a
+  generated **5 multi-window multi-burn-rate alerts** (14.4x/1h+5m …) with a 130-line
+  compiler; the fast-burn page fired **195 seconds** after fault injection, replacing a
   static threshold with error-budget-aware paging.
 * Shipped PII redaction as collector configuration and proved it: **0 raw email
-  addresses** in Loki across **<R> requests**, with trace↔log correlation
-  (`trace_id` on every log line) reducing a frontend→DB investigation to one click.
+  addresses** in Loki across a 4,000-request run (200 sampled lines all showed
+  `***@***`), with trace↔log correlation (`trace_id` on every log line) reducing a
+  frontend→DB investigation to one click.

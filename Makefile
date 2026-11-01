@@ -16,7 +16,7 @@ export PYTHONUNBUFFERED
 help:
 	@echo "otel-observability-as-code"
 	@echo ""
-	@echo "  make demo        bring up everything, run an incident, print the proof (slow, ~15 min)"
+	@echo "  make demo        bring up everything, run an incident, print the proof (slow, ~20 min cold)"
 	@echo "  make demo-fast   same assertions, no rebuild (cluster must be up)"
 	@echo "  make up          kind + helm charts + workloads (idempotent)"
 	@echo "  make down        delete the kind cluster"

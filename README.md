@@ -15,10 +15,11 @@ to Prometheus, Tempo and Loki. Grafana is provisioned from Git, and the SLO spec
 burn-rate alert to fire, and prints the measurement of how much trace volume tail
 sampling saved.
 
-> **Verified:** run end to end from a fresh `git clone` on **Windows 11 + Docker
-> Desktop 29.9.2**, kind v0.24.0 (Kubernetes v1.31.0), kube-prometheus-stack 92.17.0,
-> Tempo 1.24.4, Loki 7.5.0, Grafana 13.3.0, OTel Collector 0.111.0 — **6/6 assertions
-> passed**, ~15 minutes wall clock. The numbers quoted in
+> **Verified:** run end to end from a fresh `git clone` on a **cold cluster** on
+> **Windows 11 + Docker Desktop 29.9.2**, kind v0.24.0 (Kubernetes v1.31.0),
+> kube-prometheus-stack 92.17.0, Tempo 1.24.4, Loki 7.5.0, Grafana 13.3.0, OTel
+> Collector 0.111.0 — **6/6 assertions passed**, ~20 minutes wall clock (~5 min
+> bring-up + ~13 min of load phases). The numbers in
 > ["what `make demo` proves"](#what-make-demo-proves) are from that run.
 
 ---
@@ -254,24 +255,25 @@ Assertions:
 5. both dashboards exist in Grafana (they came from ConfigMaps, not clicks)
 6. ≥ 5 SLO burn-rate alert rules are loaded in Prometheus
 
-Actual output of the verification run (Windows 11, Docker Desktop, 20 vCPU / 32 GB):
+Actual output of the verification run (fresh clone, cold cluster, Windows 11, Docker
+Desktop, 20 vCPU / 32 GB):
 
 ```
-  baseline     2400 req   20.0 rps  err   0.00%  p95    48.9ms
-  incident     2080 req    3.9 rps  err 100.00%  p95  1247.6ms
-  recovery     1808 req   20.1 rps  err   0.00%  p95    45.6ms
+  baseline     2400 req   20.0 rps  err   0.00%  p95    46.3ms
+  incident     2079 req    3.9 rps  err 100.00%  p95  1250.3ms
+  recovery     1808 req   20.1 rps  err   0.00%  p95    47.2ms
 
-  telemetry volume, healthy 2m window : 79.87 -> 7.048 spans/s  (91.18% reduction)
-  telemetry volume, whole campaign    : 34089 -> 12529 spans   (63.25% reduction)
+  telemetry volume, healthy 2m window : 72.718 -> 6.851 spans/s  (90.58% reduction)
+  telemetry volume, whole campaign    : 34677 -> 14203 spans   (59.04% reduction)
     (lower than the healthy number on purpose: every error and every slow trace is kept 100%)
-  time to detect (fault -> alert)     : 195s of faulting traffic
+  time to detect (fault -> alert)     : 225s of faulting traffic
 
   [PASS] tail-sampling reduction (healthy traffic) >= 60%
-         91.18%  (79.87 -> 7.048 spans/s)
+         90.58%  (72.718 -> 6.851 spans/s)
   [PASS] availability burn-rate alert fired during the incident
-         WebAvailabilityBurnRate1h after 195s
+         WebAvailabilityBurnRate1h after 225s
   [PASS] trace -> logs correlation (trace id present in both Tempo and Loki)
-         bc96eac8cd10e069d7b8e286522494 found in 2 log line(s)
+         a547e8ba0bfed5d6a086a47a48ad3e1 found in 2 log line(s)
   [PASS] PII redacted before Loki (raw emails = 0, redacted lines > 0)
          0 raw / 200 redacted
   [PASS] dashboards provisioned from Git (ConfigMaps)
@@ -412,7 +414,7 @@ substitute yours from your own run.
   every error trace is kept by design.
 * Encoded **99.5% availability** and **p95 < 300ms** SLOs as Sloth-compatible YAML and
   generated **5 multi-window multi-burn-rate alerts** (14.4x/1h+5m …) with a 130-line
-  compiler; the fast-burn page fired **195 seconds** after fault injection, replacing a
+  compiler; the fast-burn page fired **225 seconds** after fault injection, replacing a
   static threshold with error-budget-aware paging.
 * Shipped PII redaction as collector configuration and proved it: **0 raw email
   addresses** in Loki across a 4,000-request run (200 sampled lines all showed

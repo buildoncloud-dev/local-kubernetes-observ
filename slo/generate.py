@@ -73,8 +73,11 @@ def rule_group(service: str, slo: dict) -> str:
 
     for w in used:
         slug = window_slug(w)
-        expr = " ".join(error_query.format(window=w).split())
-        add_record(f"slo:sli_error:ratio_rate{slug}", expr)
+        # {{.window}} is Sloth template syntax: literal replace, never str.format
+        # (the PromQL label braces would be parsed as format fields).
+        err = " ".join(error_query.replace("{{.window}}", w).split())
+        tot = " ".join(total_query.replace("{{.window}}", w).split())
+        add_record(f"slo:sli_error:ratio_rate{slug}", f"({err}) / ({tot})")
 
     add_record("slo:objective:ratio", f"vector({num(objective / 100.0)})")
     add_record("slo:error_budget:ratio", f"vector({num(1.0 - objective / 100.0)})")

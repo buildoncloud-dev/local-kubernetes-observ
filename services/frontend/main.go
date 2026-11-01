@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"strings"
 	"sync"
 	"syscall"
@@ -156,7 +157,10 @@ func (a *app) instrument(next http.Handler) http.Handler {
 
 		a.logs.Emit(ctx, "INFO", 9, fmt.Sprintf("method=%s route=%s status=%d duration_ms=%d user=%s",
 			r.Method, route, rec.status, elapsed.Milliseconds(), email),
-			map[string]string{"user.email": email, "url.path": route, "app.api_token": token})
+			map[string]string{
+				"user.email": email,
+				"url.path":   route,
+			})
 	})
 }
 

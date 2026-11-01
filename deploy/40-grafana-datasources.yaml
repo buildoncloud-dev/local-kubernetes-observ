@@ -20,7 +20,9 @@ data:
         type: prometheus
         access: proxy
         url: http://kube-prometheus-stack-prometheus.observability.svc.cluster.local:9090
-        isDefault: true
+        # NOT isDefault: the chart already provisions a default Prometheus
+        # datasource, and Grafana refuses to start with two defaults
+        # ("Only one datasource per organization can be marked as default").
         jsonData:
           timeInterval: 15s
           httpMethod: POST

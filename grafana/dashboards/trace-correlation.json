@@ -27,7 +27,7 @@
       "gridPos": {"h": 7, "w": 8, "x": 0, "y": 11},
       "fieldConfig": {"defaults": {"unit": "percent", "decimals": 1, "color": {"mode": "thresholds"}, "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "yellow", "value": 40}, {"color": "green", "value": 70}]}}, "overrides": []},
       "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "colorMode": "background", "graphMode": "none", "textMode": "auto"},
-      "targets": [{"refId": "A", "expr": "100 * (1 - sum(rate(otelcol_exporter_sent_spans{job=\"otel-collector-internal\",exporter=\"otlp/tempo\"}[$__rate_interval])) / clamp_min(sum(rate(otelcol_receiver_accepted_spans{job=\"otel-collector-internal\"}[$__rate_interval])), 1e-9))", "legendFormat": "reduction"}]
+      "targets": [{"refId": "A", "expr": "100 * (1 - sum(rate(otelcol_exporter_sent_spans{exporter=\"otlp/tempo\"}[$__rate_interval])) / clamp_min(sum(rate(otelcol_receiver_accepted_spans[$__rate_interval])), 1e-9))", "legendFormat": "reduction"}]
     },
     {
       "id": 3,
@@ -37,7 +37,7 @@
       "gridPos": {"h": 7, "w": 8, "x": 8, "y": 11},
       "fieldConfig": {"defaults": {"unit": "short", "decimals": 1, "color": {"mode": "thresholds"}, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 1}]}}, "overrides": []},
       "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "colorMode": "value", "graphMode": "area", "textMode": "auto"},
-      "targets": [{"refId": "A", "expr": "sum(rate(otelcol_exporter_sent_spans{job=\"otel-collector-internal\",exporter=\"otlp/tempo\"}[$__rate_interval]))", "legendFormat": "kept"}]
+      "targets": [{"refId": "A", "expr": "sum(rate(otelcol_exporter_sent_spans{exporter=\"otlp/tempo\"}[$__rate_interval]))", "legendFormat": "kept"}]
     },
     {
       "id": 4,

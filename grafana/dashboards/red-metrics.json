@@ -115,8 +115,8 @@
       "gridPos": {"h": 8, "w": 12, "x": 12, "y": 22},
       "fieldConfig": {"defaults": {"unit": "short", "custom": {"lineWidth": 2, "fillOpacity": 10, "showPoints": "never"}}, "overrides": []},
       "targets": [
-        {"refId": "A", "expr": "sum(rate(otelcol_receiver_accepted_spans{job=\"otel-collector-internal\"}[$__rate_interval]))", "legendFormat": "in (before sampling)"},
-        {"refId": "B", "expr": "sum(rate(otelcol_exporter_sent_spans{job=\"otel-collector-internal\",exporter=\"otlp/tempo\"}[$__rate_interval]))", "legendFormat": "out (to Tempo)"}
+        {"refId": "A", "expr": "sum(rate(otelcol_receiver_accepted_spans[$__rate_interval]))", "legendFormat": "in (before sampling)"},
+        {"refId": "B", "expr": "sum(rate(otelcol_exporter_sent_spans{exporter=\"otlp/tempo\"}[$__rate_interval]))", "legendFormat": "out (to Tempo)"}
       ]
     },
     {

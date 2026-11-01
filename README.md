@@ -270,10 +270,10 @@ The gateway's own metrics are the measurement — no bespoke instrumentation:
 
 ```promql
 # spans/s arriving at the gateway (i.e. everything the SDKs emitted)
-sum(rate(otelcol_receiver_accepted_spans{job="otel-collector-internal"}[2m]))
+sum(rate(otelcol_receiver_accepted_spans[2m]))
 
 # spans/s the gateway actually wrote to Tempo
-sum(rate(otelcol_exporter_sent_spans{job="otel-collector-internal",exporter="otlp/tempo"}[2m]))
+sum(rate(otelcol_exporter_sent_spans{exporter="otlp/tempo"}[2m]))
 
 # reduction %
 100 * (1 - out / in)
@@ -300,7 +300,7 @@ sum(rate(otelcol_exporter_sent_spans{job="otel-collector-internal",exporter="otl
 | `otel-gateway` CrashLoopBackOff | Config rejected. `kubectl -n observability logs deploy/otel-gateway` — usually an indentation error after editing `collector/gateway.yaml`. |
 | Grafana folder empty | Sidecar needs `searchNamespace: ALL` and the label `grafana_dashboard=1`; both are in `charts/kube-prometheus-stack.values.yaml` and `scripts/bundle.py`. |
 | Log panels empty but `make demo` passes | The Loki stream label comes from `labels.resource` in `collector/gateway.yaml`; if a collector upgrade changes that mapping, the panels' `{service_name=...}` selector goes quiet (the demo's assertions fall back to `{job=~".+"}`). |
-| `make measure` says no data | Scrape target `otel-collector-internal` is down, or no traffic yet. `curl localhost:30080/checkout` then retry. |
+| `make measure` says no data | Scrape target `otel-gateway` (:8888) is down, or no traffic yet. `curl localhost:30080/checkout` then retry. |
 | Alert never fires | Check the burn rate with `make burnrate`; if the error ratio is under 7.2% the 1h page is correctly silent. |
 | Tempo search returns nothing | `decision_wait: 10s` delays trace completion; wait ~15s after a request. |
 

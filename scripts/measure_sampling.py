@@ -20,11 +20,13 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import k8s
 
-IN_RATE = 'sum(rate(otelcol_receiver_accepted_spans{job="otel-collector-internal"}[%s]))'
-OUT_RATE = 'sum(rate(otelcol_exporter_sent_spans{job="otel-collector-internal",exporter="otlp/tempo"}[%s]))'
-IN_TOTAL = 'sum(increase(otelcol_receiver_accepted_spans{job="otel-collector-internal"}[%s]))'
-OUT_TOTAL = 'sum(increase(otelcol_exporter_sent_spans{job="otel-collector-internal",exporter="otlp/tempo"}[%s]))'
-TRACES_KEPT = 'sum(rate(otelcol_exporter_sent_spans{job="otel-collector-internal",exporter="otlp/tempo"}[%s]))'
+# No job filter on purpose: only the gateway exposes otelcol_* metrics, and the
+# ServiceMonitor labels the target with the Service name anyway.
+IN_RATE = 'sum(rate(otelcol_receiver_accepted_spans[%s]))'
+OUT_RATE = 'sum(rate(otelcol_exporter_sent_spans{exporter="otlp/tempo"}[%s]))'
+IN_TOTAL = 'sum(increase(otelcol_receiver_accepted_spans[%s]))'
+OUT_TOTAL = 'sum(increase(otelcol_exporter_sent_spans{exporter="otlp/tempo"}[%s]))'
+TRACES_KEPT = 'sum(rate(otelcol_exporter_sent_spans{exporter="otlp/tempo"}[%s]))'
 
 
 def scalar(expr: str) -> float | None:
@@ -76,7 +78,7 @@ def measure_total(window: str = "30m") -> dict:
 
 def _explain_missing() -> None:
     print("No data for the collector volume metrics. Things to check:", file=sys.stderr)
-    print("  1. is the scrape job up?  Prometheus UI -> Status -> Targets -> otel-collector-internal", file=sys.stderr)
+    print("  1. is the scrape job up?  Prometheus UI -> Status -> Targets -> otel-gateway", file=sys.stderr)
     print("  2. has the gateway seen traffic?  curl http://localhost:8000/checkout", file=sys.stderr)
     try:
         names = scalar('count(count by (__name__) ({__name__=~"otelcol_receiver_accepted_.*"}))')

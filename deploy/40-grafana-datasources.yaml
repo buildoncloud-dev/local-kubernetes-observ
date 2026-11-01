@@ -57,7 +57,9 @@ data:
             spanEndTimeShift: '2m'
             filterByTraceID: false
             filterBySpanID: false
-            customQuery: '{service_name=~".+"} |= "${__span.traceId}"'
+            # `0*` because Tempo's JSON drops a leading zero nibble in trace ids
+            # (31 chars), while the log line carries the canonical 32-hex id.
+            customQuery: '{service_name=~".+"} |~ "trace_id=0*${__span.traceId}"'
             tags:
               - key: service.name
                 value: service_name

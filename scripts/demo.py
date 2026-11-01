@@ -177,7 +177,9 @@ def main() -> int:
         trace_id, log_lines = None, 0
         for attempt in range(3):
             for candidate in tempo_trace_ids():
-                lines = loki_lines("trace_id=" + candidate)
+                # Tempo's JSON drops a leading zero nibble (31 chars instead of 32),
+                # so pad back to the canonical trace-id width before matching.
+                lines = loki_lines("trace_id=" + candidate.zfill(32))
                 if lines:
                     trace_id, log_lines = candidate, len(lines)
                     break

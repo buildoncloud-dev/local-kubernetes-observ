@@ -242,8 +242,8 @@ def main() -> int:
     total = len(checks)
     ok = passed == total
     print(f"\n  {passed}/{total} assertions passed")
-    print("\n  Grafana  : http://localhost:3000  (admin/admin)  -> folder 'otel-oac'")
-    print("  Prometheus: http://localhost:9090/alerts")
+    print("\n  Grafana  : " + k8s.HOSTS["grafana"] + "  (admin/admin)  -> folder 'otel-oac'")
+    print("  Prometheus: " + k8s.HOSTS["prometheus"] + "/alerts")
     print("\n" + ("DEMO PASSED" if ok else "DEMO FAILED"))
     return 0 if ok else 1
 

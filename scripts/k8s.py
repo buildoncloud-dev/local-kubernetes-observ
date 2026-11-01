@@ -13,10 +13,12 @@ import json
 import os
 import platform
 import shutil
+import socket
 import subprocess
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -44,12 +46,13 @@ IMAGES = [
 ]
 
 # Kind maps these host ports in kind/cluster.yaml, so nothing needs port-forward
-# for the demo itself.
+# for the demo itself. They mirror the NodePorts exactly: one rule to remember.
 HOSTS = {
-    "web": os.environ.get("WEB_URL", "http://localhost:8000"),
-    "prometheus": os.environ.get("PROM_URL", "http://localhost:9090"),
-    "grafana": os.environ.get("GRAFANA_URL", "http://localhost:3000"),
+    "web": os.environ.get("WEB_URL", "http://localhost:30080"),
+    "prometheus": os.environ.get("PROM_URL", "http://localhost:30090"),
+    "grafana": os.environ.get("GRAFANA_URL", "http://localhost:30300"),
 }
+HOST_PORTS = {name: urllib.parse.urlparse(url).port for name, url in HOSTS.items()}
 GRAFANA_AUTH = "admin:admin"
 
 
@@ -107,11 +110,39 @@ def kind_bin() -> str:
     return str(local)
 
 
+def check_host_ports() -> None:
+    """Fail early, with the file to edit, instead of a raw docker port error.
+
+    Windows in particular reserves TCP blocks (Hyper-V/WinNAT) and bind() then
+    fails with WSAEACCES, which kind surfaces as `exit status 125`.
+    """
+    conflicts = []
+    for name, port in HOST_PORTS.items():
+        if port is None:
+            continue
+        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        try:
+            sock.bind(("", port))
+        except OSError as exc:
+            conflicts.append(f"  {name:<11} :{port}  {exc.strerror or exc}")
+        finally:
+            sock.close()
+
+    if conflicts:
+        raise SystemExit(
+            "these host ports cannot be bound, so kind cannot publish them:\n"
+            + "\n".join(conflicts)
+            + "\n  Fix: change hostPort in kind/cluster.yaml (keep containerPort as the NodePort),\n"
+              "       then set WEB_URL / PROM_URL / GRAFANA_URL to the new URLs and re-run."
+        )
+
+
 def create_cluster() -> None:
     existing = run([kind_bin(), "get", "clusters"], capture=True).split()
     if CLUSTER in existing:
         print(f"kind cluster '{CLUSTER}' already exists", flush=True)
         return
+    check_host_ports()
     run([kind_bin(), "create", "cluster", "--config", "kind/cluster.yaml", "--wait", "180s"])
 
 

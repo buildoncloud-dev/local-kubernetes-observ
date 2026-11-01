@@ -1,17 +1,22 @@
 # Single-node kind cluster. The hostPort mappings are what makes `make demo`
-# scriptable: no port-forward, no background processes, just localhost:8000/9090/3000.
+# scriptable: no port-forward, no background processes, just localhost:30080 etc.
+#
+# hostPort == NodePort on purpose (one rule to remember, and 3000/8000/9090 are
+# the three most contended ports on a developer laptop). If a port is not
+# bindable on your machine, change hostPort here, keep containerPort, and set
+# WEB_URL / PROM_URL / GRAFANA_URL to match.
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
 name: otel-oac
 nodes:
   - role: control-plane
     extraPortMappings:
-      - containerPort: 30080   # Service web -> host 8000  (load generator)
-        hostPort: 8000
+      - containerPort: 30080   # Service web -> host 30080 (load generator)
+        hostPort: 30080
         protocol: TCP
-      - containerPort: 30090   # Service prometheus -> host 9090 (SLI queries)
-        hostPort: 9090
+      - containerPort: 30090   # Service prometheus -> host 30090 (SLI queries)
+        hostPort: 30090
         protocol: TCP
-      - containerPort: 30300   # Service grafana -> host 3000
-        hostPort: 3000
+      - containerPort: 30300   # Service grafana -> host 30300
+        hostPort: 30300
         protocol: TCP

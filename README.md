@@ -84,7 +84,7 @@ the SDK you could not keep 100% of errors.
 ## Repository layout
 
 ```
-kind/cluster.yaml                  single-node kind cluster, host ports 8000/9090/3000
+kind/cluster.yaml                  single-node kind cluster; host ports mirror the NodePorts (30080/30090/30300)
 services/backend/                  orders-api: fake DB span, fault switch, OTLP
 services/frontend/                 web: /checkout, client span + W3C propagation, OTLP
 collector/agent.yaml               pipeline tier 1: redact, batch, forward
@@ -110,8 +110,10 @@ on every `make deploy`).
 ## How to run
 
 Prerequisites: **Docker** (running, ~6 GB free RAM for the cluster), **kubectl**,
-**helm**, **python 3.10+ with PyYAML**. `kind` is downloaded automatically to
-`.bin/` if it is not on `PATH`.
+**helm**, **python 3.10+ with PyYAML**, and three free host ports —
+**30080 / 30090 / 30300** (see [Troubleshooting](#troubleshooting) if one is taken
+or reserved by the OS). `kind` is downloaded automatically to `.bin/` if it is not on
+`PATH`.
 
 ```bash
 make demo          # ~15 min: bring-up, 2 min baseline, ~9 min incident, 90 s recovery
@@ -123,9 +125,9 @@ While it runs:
 
 | URL | What |
 | --- | --- |
-| http://localhost:3000 | Grafana, `admin` / `admin`, folder **otel-oac** |
-| http://localhost:9090/alerts | Prometheus alerts, `WebAvailabilityBurnRate1h` etc. |
-| http://localhost:8000/checkout | the SLO-bearing endpoint |
+| http://localhost:30300 | Grafana, `admin` / `admin`, folder **otel-oac** |
+| http://localhost:30090/alerts | Prometheus alerts, `WebAvailabilityBurnRate1h` etc. |
+| http://localhost:30080/checkout | the SLO-bearing endpoint |
 
 Other useful targets:
 
@@ -142,8 +144,8 @@ make status        # pods, services, URLs
 Useful knock-knock:
 
 ```bash
-curl "http://localhost:8000/fault?errors=true&latency_ms=1200"   # break it
-curl "http://localhost:8000/fault?errors=false&latency_ms=0"     # fix it
+curl "http://localhost:30080/fault?errors=true&latency_ms=1200"   # break it
+curl "http://localhost:30080/fault?errors=false&latency_ms=0"     # fix it
 ```
 
 ---
@@ -287,12 +289,12 @@ sum(rate(otelcol_exporter_sent_spans{job="otel-collector-internal",exporter="otl
 | Symptom | Cause / fix |
 | --- | --- |
 | `helm upgrade` times out | Docker Desktop has too little RAM. Give the VM 6–8 GB; re-run `make up` (it is idempotent). |
-| Port already in use (8000/9090/3000) | Something else listens there; change `extraPortMappings` in `kind/cluster.yaml` and the `nodePort` values in `charts/*.yaml` + `deploy/30-apps.yaml`. |
+| `kind create cluster` fails with `exit status 125` / `ports are not available` | The host port is taken or reserved by the OS (Windows reserves TCP blocks for Hyper-V/WinNAT and `bind()` then fails with *access denied*). `make up` pre-checks the three ports and names them. Fix: change `hostPort` in `kind/cluster.yaml` (leave `containerPort` as the NodePort) and set `WEB_URL` / `PROM_URL` / `GRAFANA_URL` to the new URLs. |
 | `ImagePullBackOff` on `web`/`orders-api` | `kind load docker-image` did not run; `make up` rebuilds and reloads. |
 | `otel-gateway` CrashLoopBackOff | Config rejected. `kubectl -n observability logs deploy/otel-gateway` — usually an indentation error after editing `collector/gateway.yaml`. |
 | Grafana folder empty | Sidecar needs `searchNamespace: ALL` and the label `grafana_dashboard=1`; both are in `charts/kube-prometheus-stack.values.yaml` and `scripts/bundle.py`. |
 | Log panels empty but `make demo` passes | The Loki stream label comes from `labels.resource` in `collector/gateway.yaml`; if a collector upgrade changes that mapping, the panels' `{service_name=...}` selector goes quiet (the demo's assertions fall back to `{job=~".+"}`). |
-| `make measure` says no data | Scrape target `otel-collector-internal` is down, or no traffic yet. `curl localhost:8000/checkout` then retry. |
+| `make measure` says no data | Scrape target `otel-collector-internal` is down, or no traffic yet. `curl localhost:30080/checkout` then retry. |
 | Alert never fires | Check the burn rate with `make burnrate`; if the error ratio is under 7.2% the 1h page is correctly silent. |
 | Tempo search returns nothing | `decision_wait: 10s` delays trace completion; wait ~15s after a request. |
 

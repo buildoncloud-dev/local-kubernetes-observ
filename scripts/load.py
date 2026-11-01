@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import threading
 import time
@@ -128,7 +129,8 @@ def run_phase(base: str, path: str = "/checkout", rps: int = 20, duration: float
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="HTTP load generator with fault injection")
-    parser.add_argument("--base", default="http://localhost:8000")
+    parser.add_argument("--base", default=os.environ.get("WEB_URL", "http://127.0.0.1:30080"),
+                        help="frontend base URL (default: WEB_URL or http://127.0.0.1:30080)")
     parser.add_argument("--path", default="/checkout")
     parser.add_argument("--rps", type=int, default=20)
     parser.add_argument("--duration", type=float, default=60)

@@ -53,6 +53,19 @@ HOSTS = {
     "grafana": os.environ.get("GRAFANA_URL", "http://localhost:30300"),
 }
 HOST_PORTS = {name: urllib.parse.urlparse(url).port for name, url in HOSTS.items()}
+
+
+def grafana_auth() -> str | None:
+    """`admin:<password>` from the Secret the chart generates (never in Git)."""
+    try:
+        encoded = run(
+            ["kubectl", "-n", NS, "get", "secret", "kube-prometheus-stack-grafana",
+             "-o", "jsonpath={.data.admin-password}"],
+            capture=True,
+        ).strip()
+        return "admin:" + base64.b64decode(encoded).decode() if encoded else None
+    except Exception:
+        return None
 GRAFANA_AUTH = "admin:admin"
 
 
@@ -254,8 +267,10 @@ def status() -> None:
     run(["kubectl", "-n", NS, "get", "pods"], check=False)
     print("\n  web         " + HOSTS["web"])
     print("  prometheus  " + HOSTS["prometheus"])
-    print("  grafana     " + HOSTS["grafana"] + "  (admin/admin)")
-    print("  tempo/loki  kubectl -n observability port-forward svc/tempo 3200:3200 / svc/loki 3100:3100")
+    print("  grafana     " + HOSTS["grafana"] + "  (user admin)")
+    print("  password    kubectl -n " + NS + " get secret kube-prometheus-stack-grafana "
+          "-o jsonpath={.data.admin-password} | base64 -d")
+    print("  tempo/loki  kubectl -n " + NS + " port-forward svc/tempo 3200:3200 / svc/loki 3100:3100")
 
 
 def main() -> int:

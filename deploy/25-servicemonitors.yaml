@@ -1,0 +1,46 @@
+# Scrape config as code, via the operator's own CRD.
+#
+# Why not `extraScrapeConfigs` in the Helm values? The Prometheus CRD has no such
+# field: it is silently pruned, so the collector metrics are never scraped and
+# every SLI query stays empty. ServiceMonitors are validated by the API server.
+#
+# Two endpoints on the same gateway Service:
+#   prom-export :8889 -> OTLP metrics converted by the prometheus exporter
+#   telemetry   :8888 -> the collector's own metrics (spans in vs sent to Tempo)
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: otel-gateway-app-metrics
+  namespace: observability
+  labels:
+    app.kubernetes.io/part-of: otel-oac
+spec:
+  namespaceSelector:
+    matchNames: [observability]
+  selector:
+    matchLabels:
+      app: otel-gateway
+  endpoints:
+    - port: prom-export
+      path: /metrics
+      interval: 15s
+      scrapeTimeout: 10s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: otel-gateway-telemetry
+  namespace: observability
+  labels:
+    app.kubernetes.io/part-of: otel-oac
+spec:
+  namespaceSelector:
+    matchNames: [observability]
+  selector:
+    matchLabels:
+      app: otel-gateway
+  endpoints:
+    - port: telemetry
+      path: /metrics
+      interval: 15s
+      scrapeTimeout: 10s

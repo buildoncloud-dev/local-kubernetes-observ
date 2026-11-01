@@ -1,8 +1,11 @@
 # Helm values for kube-prometheus-stack (Prometheus + Alertmanager + Grafana).
 # Everything the demo depends on is expressed here or in deploy/: no clickops.
+#
+# Grafana's admin password is deliberately NOT set here: the chart generates a
+# random one and stores it in the `kube-prometheus-stack-grafana` Secret. Read it
+# with the command in the README (or `make status`). No credential in Git.
 grafana:
   enabled: true
-  adminPassword: admin
   defaultDashboardsEnabled: true
   testFramework:
     enabled: false
@@ -52,20 +55,10 @@ prometheus:
       limits:
         cpu: 1000m
         memory: 1Gi
-    # Two scrape jobs, both about the telemetry pipeline itself:
-    #   :8889 -> OTLP metrics converted by the gateway's prometheus exporter
-    #   :8888 -> the collector's own metrics (spans in vs spans sent to Tempo)
-    extraScrapeConfigs: |
-      - job_name: otel-gateway-app-metrics
-        scrape_interval: 15s
-        scrape_timeout: 10s
-        static_configs:
-          - targets: ["otel-gateway.observability.svc.cluster.local:8889"]
-      - job_name: otel-collector-internal
-        scrape_interval: 15s
-        scrape_timeout: 10s
-        static_configs:
-          - targets: ["otel-gateway.observability.svc.cluster.local:8888"]
+    # The two collector scrape endpoints (:8889 app metrics, :8888 collector
+    # self-metrics) are ServiceMonitors in deploy/25-servicemonitors.yaml.
+    # Do NOT use `extraScrapeConfigs` here: it is not a Prometheus CRD field and
+    # gets pruned silently, leaving every SLI query empty.
 
 alertmanager:
   enabled: true

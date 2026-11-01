@@ -81,7 +81,7 @@ def tempo_trace_ids(minutes: int = 60, limit: int = 15) -> list[str]:
 
 
 def grafana_dashboards() -> set[str]:
-    data = k8s.http_json(k8s.HOSTS["grafana"] + "/api/search?type=dash-db&limit=100", auth=k8s.GRAFANA_AUTH)
+    data = k8s.http_json(k8s.HOSTS["grafana"] + "/api/search?type=dash-db&limit=100", auth=k8s.grafana_auth())
     return {d.get("uid") for d in data if d.get("uid")}
 
 

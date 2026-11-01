@@ -61,14 +61,11 @@ func setupTelemetry(ctx context.Context, serviceName string) (*telemetryHandle, 
 		return nil, fmt.Errorf("parse OTEL_EXPORTER_OTLP_ENDPOINT %q: %w", endpoint, err)
 	}
 
-	res, err := resource.NewWithAttributes("",
+	res := resource.NewWithAttributes("",
 		attribute.String("service.name", serviceName),
 		attribute.String("service.namespace", "otel-oac"),
 		attribute.String("deployment.environment", "demo"),
 	)
-	if err != nil {
-		return nil, fmt.Errorf("build resource: %w", err)
-	}
 
 	traceOpts := []otlptracehttp.Option{otlptracehttp.WithEndpoint(u.Host)}
 	metricOpts := []otlpmetrichttp.Option{otlpmetrichttp.WithEndpoint(u.Host)}

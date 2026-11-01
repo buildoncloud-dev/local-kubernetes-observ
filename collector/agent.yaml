@@ -32,19 +32,25 @@ processors:
 
   # Redaction as code: emails and bearer tokens are scrubbed at the edge of the
   # cluster. Nothing downstream (gateway, Tempo, Loki, backups) ever sees them.
+  #
+  # Two rules, both learned the hard way:
+  #   1. single-quoted YAML scalars, so the OTTL string literals keep plain quotes
+  #   2. no backslash escapes inside those regexes -- OTTL unquotes its string
+  #      literals like Go, so "\.", "\-" are invalid escapes and fail at startup.
+  #      Hence "[.]" for a literal dot and "-" last in a character class.
   transform/redact:
     error_mode: ignore
     trace_statements:
       - context: span
         statements:
-          - 'replace_pattern(attributes["user.email"], "[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}", "***@***")'
-          - 'replace_pattern(attributes["http.request.header.authorization"], "Bearer [A-Za-z0-9._\-]{8,}", "Bearer [REDACTED]")'
+          - 'replace_pattern(attributes["user.email"], "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+[.][A-Za-z]{2,}", "***@***")'
+          - 'replace_pattern(attributes["http.request.header.authorization"], "Bearer [A-Za-z0-9._-]{8,}", "Bearer [REDACTED]")'
           - 'replace_pattern(attributes["app.api_token"], "tok_[A-Za-z0-9]{8,}", "tok_[REDACTED]")'
     log_statements:
       - context: log
         statements:
-          - 'replace_pattern(body, "[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}", "***@***")'
-          - 'replace_pattern(attributes["user.email"], "[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}", "***@***")'
+          - 'replace_pattern(body, "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+[.][A-Za-z]{2,}", "***@***")'
+          - 'replace_pattern(attributes["user.email"], "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+[.][A-Za-z]{2,}", "***@***")'
           - 'replace_pattern(attributes["app.api_token"], "tok_[A-Za-z0-9]{8,}", "tok_[REDACTED]")'
 
   batch:

@@ -71,11 +71,9 @@ exporters:
 
   loki:
     endpoint: http://loki.observability.svc.cluster.local:3100/loki/api/v1/push
-    labels:
-      resource:
-        service.name: service_name
-        service.namespace: service_namespace
-        deployment.environment: env
+    # This collector version's loki exporter has no custom-labels block (it was
+    # removed upstream), so the stream labels are the exporter defaults. The
+    # dashboards and demo selectors are written against what Loki actually gets.
 
   # OTLP metrics -> Prometheus scrape endpoint. resource_to_telemetry_conversion
   # turns resource attributes into labels, which is what gives us service_name.

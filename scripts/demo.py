@@ -16,7 +16,6 @@ import os
 import sys
 import threading
 import time
-import urllib.parse
 
 # sys.path[0] is not always the script directory (python -P / safe_path builds),
 # so make the sibling helper modules importable explicitly.
@@ -27,8 +26,8 @@ import k8s
 import load
 import measure_sampling
 
-LOKI = "http://127.0.0.1:13100"
-TEMPO = "http://127.0.0.1:13200"
+LOKI_UID = "oac-loki"
+TEMPO_UID = "oac-tempo"
 WANTED_DASHBOARDS = {"oac-red", "oac-traces"}
 # The loki exporter names its stream label service_name from the resource
 # attribute; fall back to job so the assertions do not depend on one label name.
@@ -41,14 +40,13 @@ def banner(title: str) -> None:
 
 def _loki_query(selector: str, needle: str, minutes: int, limit: int) -> list[str]:
     now = time.time()
-    params = {
+    data = k8s.grafana_proxy(LOKI_UID, "/loki/api/v1/query_range", {
         "query": selector + " |= `%s`" % needle,
         "start": str(int((now - minutes * 60) * 1_000_000_000)),
         "end": str(int(now * 1_000_000_000)),
         "limit": str(limit),
         "direction": "backward",
-    }
-    data = k8s.http_json(LOKI + "/loki/api/v1/query_range?" + urllib.parse.urlencode(params), timeout=30)
+    })
     lines: list[str] = []
     for stream in data.get("data", {}).get("result", []):
         for _, line in stream.get("values", []):
@@ -71,7 +69,7 @@ def tempo_trace_ids(minutes: int = 60, limit: int = 15) -> list[str]:
         params = dict(base)
         params.update(extra)
         try:
-            data = k8s.http_json(TEMPO + "/api/search?" + urllib.parse.urlencode(params), timeout=30)
+            data = k8s.grafana_proxy(TEMPO_UID, "/api/search", params)
         except Exception:
             continue
         ids = [t.get("traceID") for t in (data.get("traces") or []) if t.get("traceID")]
@@ -115,7 +113,6 @@ def main() -> int:
 
     checks: list[tuple[str, bool, str]] = []
     phases: list[dict] = []
-    forwards = []
     healthy: dict = {}
     campaign: dict = {}
     fired: dict[str, float] = {}
@@ -123,10 +120,9 @@ def main() -> int:
     incident_elapsed = 0.0
 
     try:
-        forwards.append(k8s.port_forward("svc/loki", 13100, 3100))
-        forwards.append(k8s.port_forward("svc/tempo", 13200, 3200))
-        k8s.wait_http(LOKI + "/ready", 120, "loki (port-forward)")
-        k8s.wait_http(TEMPO + "/ready", 120, "tempo (port-forward)")
+        # Tempo and Loki are queried through Grafana's datasource proxy, so the
+        # only host ports the demo needs are the three kind-published ones.
+        k8s.wait_http(k8s.HOSTS["grafana"] + "/api/health", 120, "grafana")
 
         banner("1/5 baseline: healthy traffic")
         phases.append(load.run_phase(k8s.HOSTS["web"], duration=args.baseline_seconds, rps=20,
@@ -179,11 +175,15 @@ def main() -> int:
         ))
 
         trace_id, log_lines = None, 0
-        for candidate in tempo_trace_ids():
-            lines = loki_lines("trace_id=" + candidate)
-            if lines:
-                trace_id, log_lines = candidate, len(lines)
+        for attempt in range(3):
+            for candidate in tempo_trace_ids():
+                lines = loki_lines("trace_id=" + candidate)
+                if lines:
+                    trace_id, log_lines = candidate, len(lines)
+                    break
+            if trace_id:
                 break
+            time.sleep(10)  # tail_sampling decision_wait + ingest lag
         checks.append((
             "trace -> logs correlation (trace id present in both Tempo and Loki)",
             trace_id is not None,
@@ -212,8 +212,8 @@ def main() -> int:
             f"{len(rules)} rules: {', '.join(sorted(rules))}",
         ))
     finally:
-        for proc in forwards:
-            k8s.stop_process(proc)
+        # Nothing to tear down: no port-forwards, no background processes.
+        pass
 
     banner("results")
     for phase in phases:
@@ -242,7 +242,7 @@ def main() -> int:
     total = len(checks)
     ok = passed == total
     print(f"\n  {passed}/{total} assertions passed")
-    print("\n  Grafana  : " + k8s.HOSTS["grafana"] + "  (admin/admin)  -> folder 'otel-oac'")
+    print("\n  Grafana  : " + k8s.HOSTS["grafana"] + "  (user admin; `make status` prints the generated login)  -> folder 'otel-oac'")
     print("  Prometheus: " + k8s.HOSTS["prometheus"] + "/alerts")
     print("\n" + ("DEMO PASSED" if ok else "DEMO FAILED"))
     return 0 if ok else 1

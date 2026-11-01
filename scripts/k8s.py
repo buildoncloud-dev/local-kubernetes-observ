@@ -211,6 +211,18 @@ def http_json(url: str, auth: str | None = None, timeout: float = 20.0):
         return json.loads(resp.read().decode())
 
 
+def grafana_proxy(uid: str, path: str, query: dict | None = None, timeout: float = 30.0):
+    """Call a datasource THROUGH Grafana, so no extra port-forward is needed.
+
+    Long-lived `kubectl port-forward` processes die quietly (pod restart, idle
+    timeout) and turn into mysterious assertion failures minutes later.
+    """
+    url = HOSTS["grafana"].rstrip("/") + f"/api/datasources/proxy/uid/{uid}{path}"
+    if query:
+        url += "?" + urllib.parse.urlencode(query)
+    return http_json(url, auth=grafana_auth(), timeout=timeout)
+
+
 def wait_http(url: str, timeout: float = 240.0, name: str | None = None) -> None:
     label = name or url
     deadline = time.time() + timeout

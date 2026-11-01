@@ -47,6 +47,10 @@ chunksCache:
   enabled: false
 lokiCanary:
   enabled: false
+# The chart refuses to render when its helm-test is enabled but the canary is
+# not, so turn the test hook off (we do not run `helm test`).
+test:
+  enabled: false
 gateway:
   enabled: false
 serviceMonitor:

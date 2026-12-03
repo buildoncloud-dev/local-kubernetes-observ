@@ -1,0 +1,65 @@
+dashboard UIDs visible in Grafana:
+  alertmanager-overview Alertmanager / Overview  folder=None
+  vkQ0UHxik        CoreDNS  folder=None
+  c2f4e12cdf69feb95caa41a5a1b423d9 etcd  folder=None
+  6be0s85Mk        Grafana Overview  folder=None
+  09ec8aa1e996d6ffcd6817bbaff4db1b Kubernetes / API server  folder=None
+  b59e6c9f2fcbe2e16d77fc492374cc4f Kubernetes / Compute Resources /  Multi-Cluster  folder=None
+  efa86fd1d0c121a26444b636a3f509a8 Kubernetes / Compute Resources / Cluster  folder=None
+  85a562078cdf77779eaa1add43ccec1e Kubernetes / Compute Resources / Namespace (Pods)  folder=None
+  a87fb0d919ec0ea5f6543124e16c42a5 Kubernetes / Compute Resources / Namespace (Workloads)  folder=None
+  200ac8fdbfbb74b39aff88118e4d1c2c Kubernetes / Compute Resources / Node (Pods)  folder=None
+  058020e04168bfdea0c52269cb699df2 Kubernetes / Compute Resources / Nodes Overview  folder=None
+  6581e46e4e5c7ba40a07646395ef7b23 Kubernetes / Compute Resources / Pod  folder=None
+  a164a7f0339f99e89cea5cb47e9be617 Kubernetes / Compute Resources / Workload  folder=None
+  72e0e05bef5099e5f049b05fdc429ed4 Kubernetes / Controller Manager  folder=None
+  3138fa155d5915769fbded898ac09fd9 Kubernetes / Kubelet  folder=None
+  ff635a025bcfea7bc3dd4f508990a3e9 Kubernetes / Networking / Cluster  folder=None
+  8b7a8b326d7a6f1f04244066368c67af Kubernetes / Networking / Namespace (Pods)  folder=None
+  bbb2a765a623ae38130206c7d94a160f Kubernetes / Networking / Namespace (Workload)  folder=None
+  7a18067ce943a40ae25454675c19ff5c Kubernetes / Networking / Pod  folder=None
+  728bf77cc1166d2f3133bf25846876cc Kubernetes / Networking / Workload  folder=None
+  919b92a8e8041bd567af9edab12c840c Kubernetes / Persistent Volumes  folder=None
+  632e265de029684c40b21cb76bca4f94 Kubernetes / Proxy  folder=None
+  2e6b6a3b4bddf1427b3a55aa1311c656 Kubernetes / Scheduler  folder=None
+  9fa0d141-d019-4ad7-8bc5-42196ee308bd Prometheus / Overview  folder=None
+  oac-red          SLO / RED - web checkout  folder=None
+  oac-traces       Traces + logs correlation  folder=None
+
+datasource UIDs:
+  alertmanager     Alertmanager  type=alertmanager  url=http://kube-prometheus-stack-alertmanager.observability:9093/
+  oac-loki         Loki (OAC)  type=loki  url=http://loki.observability.svc.cluster.local:3100
+  prometheus       Prometheus  type=prometheus  url=http://kube-prometheus-stack-prometheus.observability:9090/
+  oac-prometheus   Prometheus (OAC)  type=prometheus  url=http://kube-prometheus-stack-prometheus.observability.svc.cluster.local:9090
+  oac-tempo        Tempo (OAC)  type=tempo  url=http://tempo.observability.svc.cluster.local:3200
+
+$ kubectl -n observability get cm -l grafana_dashboard=1
+NAME                                                      LABELS
+kube-prometheus-stack-alertmanager-overview               <none>
+kube-prometheus-stack-apiserver                           <none>
+kube-prometheus-stack-cluster-total                       <none>
+kube-prometheus-stack-controller-manager                  <none>
+kube-prometheus-stack-etcd                                <none>
+kube-prometheus-stack-grafana-overview                    <none>
+kube-prometheus-stack-k8s-coredns                         <none>
+kube-prometheus-stack-k8s-resources-cluster               <none>
+kube-prometheus-stack-k8s-resources-multicluster          <none>
+kube-prometheus-stack-k8s-resources-namespace             <none>
+kube-prometheus-stack-k8s-resources-node                  <none>
+kube-prometheus-stack-k8s-resources-nodes-overview        <none>
+kube-prometheus-stack-k8s-resources-pod                   <none>
+kube-prometheus-stack-k8s-resources-workload              <none>
+kube-prometheus-stack-k8s-resources-workloads-namespace   <none>
+kube-prometheus-stack-kubelet                             <none>
+kube-prometheus-stack-namespace-by-pod                    <none>
+kube-prometheus-stack-namespace-by-workload               <none>
+kube-prometheus-stack-persistentvolumesusage              <none>
+kube-prometheus-stack-pod-total                           <none>
+kube-prometheus-stack-prometheus                          <none>
+kube-prometheus-stack-proxy                               <none>
+kube-prometheus-stack-scheduler                           <none>
+kube-prometheus-stack-workload-total                      <none>
+oac-dashboards                                            <none>
+$ kubectl -n observability get cm -l grafana_datasource=1
+configmap/kube-prometheus-stack-grafana-datasource
+configmap/oac-datasources

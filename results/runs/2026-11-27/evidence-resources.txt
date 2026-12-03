@@ -1,0 +1,7 @@
+docker stats (cluster node container):
+otel-oac-control-plane	12.24%	2.945GiB / 31.21GiB
+
+free -m (WSL2 VM):
+               total        used        free      shared  buff/cache   available
+Mem:           31962        4625       18892          60        8444       26826
+Swap:           8192           2        8189

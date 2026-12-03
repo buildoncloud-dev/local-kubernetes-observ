@@ -1,0 +1,225 @@
+{
+  "poc": "local-kubernetes-observ (otel-observability-as-code)",
+  "generated_utc": "2026-11-27T13:20:00Z",
+  "note": "Every value below was printed by the run itself (results/runs/2026-11-27/*.log) or read back from the live cluster (evidence-*.txt). No value is estimated. runs[0] is the primary run: it is the one made with the code as it now stands (load.py quiet-phase fix).",
+  "setup": {
+    "host_os": "Windows 11, Docker Desktop 29.9.3 (client 29.1.3), cgroup v1, 20 vCPU, 63.7 GiB host RAM",
+    "wsl_distro": "Ubuntu 22.04.5 LTS on WSL2, kernel 5.15.153.1-microsoft-standard-WSL2",
+    "wsl_vm_memory": "31.21 GiB (docker info MemTotal=33514962944 bytes; free -h 31Gi)",
+    "kind": "v0.33.0 (go1.26.7)",
+    "kind_node_image": "kindest/node:v1.34.0",
+    "kubernetes_server": "v1.34.0",
+    "kubectl": "v1.36.1",
+    "helm": "v4.3.2+g8346aaa",
+    "go": "go1.27.4 linux/amd64",
+    "python": "3.10.12 (PyYAML 6.0.3, matplotlib 3.9.2)",
+    "charts": {
+      "kube-prometheus-stack": "94.1.0 (app v0.95.2)",
+      "tempo": "1.24.4 (app 2.9.0)",
+      "loki": "7.7.0 (app 3.6.20)"
+    },
+    "otel_collector_image": "otel/opentelemetry-collector-contrib:0.111.0",
+    "namespace": "observability",
+    "node_container_footprint": "2.917GiB / 31.21GiB, CPU 15.25% (docker stats, single-node cluster)"
+  },
+  "runs": [
+    {
+      "id": "run-3-primary-full-duration",
+      "started_utc": "2026-11-27T13:01:49Z",
+      "ended_utc": "2026-11-27T13:14:52Z",
+      "wall_clock_s": 783,
+      "log": "results/runs/2026-11-27/demo-run-3.log",
+      "command": "make PY=python3 demo",
+      "code_state": "with the scripts/load.py quiet-phase fix; cluster already warm (images, charts and ConfigMaps present)",
+      "make_exit_code": 0,
+      "assertions_passed": 6,
+      "assertions_total": 6,
+      "measurements": {
+        "bring_up_s": {
+          "value": 29,
+          "unit": "s",
+          "how_measured": "13:01:49 first log line to 13:02:18 'up: ok' (warm cluster: only helm upgrade --wait and rollouts)"
+        },
+        "load_baseline": {
+          "requests": 2400,
+          "rps": 20.0,
+          "error_rate_pct": 0.0,
+          "p95_ms": 34.6,
+          "how_measured": "scripts/load.py, 16 threads, /checkout over kind host port 30080, 120 s"
+        },
+        "load_incident": {
+          "requests": 7072,
+          "rps": 13.1,
+          "error_rate_pct": 100.0,
+          "p95_ms": 1233.5,
+          "nominal_duration_s": 540,
+          "observed_duration_s": 540,
+          "how_measured": "same generator with /fault?errors=true&latency_ms=1200; phase banners 13:04:18 -> 13:13:19"
+        },
+        "load_recovery": {
+          "requests": 1808,
+          "rps": 20.1,
+          "error_rate_pct": 0.0,
+          "p95_ms": 35.1,
+          "how_measured": "faults off, 90 s of healthy traffic after the incident"
+        },
+        "tail_sampling": {
+          "healthy_before_spans_per_s": 79.848,
+          "healthy_after_spans_per_s": 7.657,
+          "healthy_reduction_pct": 90.41,
+          "campaign_before_spans": 45110,
+          "campaign_after_spans": 30325,
+          "campaign_reduction_pct": 32.77,
+          "how_measured": "sum(rate(otelcol_receiver_accepted_spans[2m])) vs sum(rate(otelcol_exporter_sent_spans{exporter=\"otlp/tempo\"}[2m])) from the gateway's own :8888 metrics (scripts/measure_sampling.py); campaign = measure_total() over the campaign window"
+        },
+        "time_to_detect_s": {
+          "value": 165,
+          "unit": "s",
+          "how_measured": "assertion detail 'WebAvailabilityBurnRate1h after 165s', from scripts/burnrate.py polling /api/v1/rules every 15 s. NOTE: the demo's own 'time to detect' summary line prints the phase elapsed time (541 s) instead; see open issue 7.",
+          "caveat": "The 1-hour window already contained earlier incidents from the same session, so the burn rate was 74.37x at t+0 and this is a latency upper bound, not a cold-window measurement."
+        },
+        "alert_threshold_burn": 14.4,
+        "burn_rate_series": [
+          {"seconds_after_fault": 0, "burn_rate_1h": 74.37},
+          {"seconds_after_fault": 15, "burn_rate_1h": 72.60},
+          {"seconds_after_fault": 30, "burn_rate_1h": 72.60},
+          {"seconds_after_fault": 45, "burn_rate_1h": 74.59},
+          {"seconds_after_fault": 60, "burn_rate_1h": 74.59},
+          {"seconds_after_fault": 75, "burn_rate_1h": 76.60},
+          {"seconds_after_fault": 90, "burn_rate_1h": 76.60},
+          {"seconds_after_fault": 105, "burn_rate_1h": 78.52},
+          {"seconds_after_fault": 120, "burn_rate_1h": 78.52},
+          {"seconds_after_fault": 135, "burn_rate_1h": 80.36},
+          {"seconds_after_fault": 150, "burn_rate_1h": 80.36},
+          {"seconds_after_fault": 165, "burn_rate_1h": 82.19}
+        ],
+        "trace_log_correlation": {
+          "trace_id": "58c9c83d4b2f9f34d98b47c783ad4c",
+          "loki_lines_found": 3,
+          "how_measured": "Tempo /api/search trace ids, each looked up in Loki through the Grafana datasource proxy with |= `trace_id=<id>`"
+        },
+        "pii_redaction": {
+          "raw_email_lines": 0,
+          "redacted_lines": 200,
+          "how_measured": "Loki query '{job=~\".+\"} |= `@example.com`' (0 lines) and '***@***' (200 lines = query limit) over the run window"
+        },
+        "dashboards_from_git": {
+          "uids": ["oac-red", "oac-traces"],
+          "how_measured": "Grafana /api/search?type=dash-db; JSON comes from ConfigMap oac-dashboards (label grafana_dashboard=1)"
+        },
+        "slo_rules_loaded": {
+          "count": 5,
+          "names": [
+            "WebAvailabilityBurnRate1h",
+            "WebAvailabilityBurnRate3d",
+            "WebAvailabilityBurnRate6h",
+            "WebLatencyBurnRate10m",
+            "WebLatencyBurnRate6h"
+          ],
+          "how_measured": "Prometheus /api/v1/rules?type=alert; rules compiled from slo/slo.yaml by slo/generate.py"
+        }
+      }
+    },
+    {
+      "id": "run-1-cold-cluster-pre-fix",
+      "started_utc": "2026-11-27T12:19:31Z",
+      "ended_utc": "2026-11-27T12:33:06Z",
+      "wall_clock_s": 815,
+      "log": "results/runs/2026-11-27/demo-run.log",
+      "command": "make PY=python3 demo",
+      "code_state": "as shipped (before the load.py quiet-phase fix)",
+      "make_exit_code": 0,
+      "assertions_passed": 6,
+      "assertions_total": 6,
+      "measurements": {
+        "bring_up_s": {"value": 422, "unit": "s", "how_measured": "12:19:31 first log line to 12:26:33 'up: ok' (cold cluster, images built, 3 charts installed)"},
+        "load_baseline": {"requests": 2400, "rps": 20.0, "error_rate_pct": 0.0, "p95_ms": 35.4},
+        "load_incident": {
+          "requests": 2080,
+          "rps_reported_over_nominal_duration": 3.9,
+          "error_rate_pct": 100.0,
+          "p95_ms": 1233.8,
+          "nominal_duration_s": 540,
+          "observed_duration_s": 181,
+          "how_measured": "phase banner 12:28:33 -> incident result 12:31:34; the quiet phase returned after threads x join(timeout=10) s, i.e. truncated"
+        },
+        "load_recovery": {"requests": 1808, "rps": 20.1, "error_rate_pct": 0.0, "p95_ms": 35.4},
+        "tail_sampling": {
+          "healthy_before_spans_per_s": 77.146,
+          "healthy_after_spans_per_s": 6.686,
+          "healthy_reduction_pct": 91.33,
+          "campaign_before_spans": 33989,
+          "campaign_after_spans": 11852,
+          "campaign_reduction_pct": 65.13
+        },
+        "time_to_detect_s": {"value": 180, "unit": "s", "how_measured": "assertion detail 'WebAvailabilityBurnRate1h after 180s'"},
+        "alert_threshold_burn": 14.4,
+        "trace_log_correlation": {"trace_id": "3bca3c5e6ed2766b4eaaa737e56124b4", "loki_lines_found": 2},
+        "pii_redaction": {"raw_email_lines": 0, "redacted_lines": 200},
+        "dashboards_from_git": {"uids": ["oac-red", "oac-traces"]},
+        "slo_rules_loaded": {"count": 5}
+      }
+    },
+    {
+      "id": "run-2-warm-cluster-pre-fix",
+      "started_utc": "2026-11-27T12:42:36Z",
+      "ended_utc": "2026-11-27T12:49:49Z",
+      "wall_clock_s": 433,
+      "log": "results/runs/2026-11-27/demo-run-2.log",
+      "command": "make PY=python3 demo (cluster already up)",
+      "code_state": "as shipped (before the load.py fix)",
+      "make_exit_code": 0,
+      "assertions_passed": 6,
+      "assertions_total": 6,
+      "caveat": "Warm re-run: the 1-hour availability window still contained run 1's incident, so WebAvailabilityBurnRate1h was already firing at t+0; 6/6 passed but time-to-detect here (0 s) is meaningless.",
+      "measurements": {
+        "load_baseline": {"requests": 2400, "rps": 20.0, "error_rate_pct": 0.0, "p95_ms": 35.0},
+        "load_incident": {"requests": 2082, "error_rate_pct": 100.0, "p95_ms": 1233.2, "nominal_duration_s": 540, "observed_duration_s": 160},
+        "load_recovery": {"requests": 1808, "rps": 20.1, "error_rate_pct": 0.0, "p95_ms": 35.1},
+        "tail_sampling": {
+          "healthy_before_spans_per_s": 80.343,
+          "healthy_after_spans_per_s": 7.276,
+          "healthy_reduction_pct": 90.94,
+          "campaign_before_spans": 33760,
+          "campaign_after_spans": 11026,
+          "campaign_reduction_pct": 67.34
+        },
+        "time_to_detect_s": {"value": 0, "unit": "s", "valid": false}
+      }
+    }
+  ],
+  "load_generator_diagnosis": {
+    "symptom": "any run_phase(..., progress=False) returned after ~160 s regardless of the requested duration (2080-2082 requests in the 540 s incident phase; a 240 s probe returned in 160.0 s).",
+    "root_cause": "scripts/load.py only waited for stop_at inside the progress branch; a quiet phase fell straight through to `for w in workers: w.join(timeout=10)`, i.e. 16 x 10 s = 160 s, and returned a partial summary while the worker threads kept sending until stop_at.",
+    "fix": "quiet mode now waits for stop_at before joining; verified standalone (duration 200 -> 200.6 s, 5008 requests) and by run-3 (540 s incident, 7072 requests).",
+    "evidence": "results/runs/2026-11-27/demo-run.log, demo-run-2.log and the probe lines quoted in summary.md"
+  },
+  "live_cluster_evidence": {
+    "collector_config_identical_to_repo": {
+      "otel-agent-config": "sha256 dbdf54dd92486327a0578d60f8d43d963e1a4a8c3bdc6cf28e214e3a1d5a6b69 (live == collector/agent.yaml)",
+      "otel-gateway-config": "sha256 e4c02715ba5e1caad6a566ce8ffb793bf22308ecdb11a157fc717aa84eafedd3 (live == collector/gateway.yaml)",
+      "source": "results/runs/2026-11-27/evidence-collector-config.txt"
+    },
+    "trace_path": {
+      "trace_id": "756abfc072a6589b7ff5df37977f376f",
+      "spans": 4,
+      "services": ["web", "orders-api"],
+      "tree": "web GET /checkout (SERVER) -> web GET /api/orders (CLIENT) -> orders-api GET /api/orders (SERVER) -> orders-api db.query orders (CLIENT)",
+      "k8s_attributes": "k8s.pod.name present on every span (k8sattributes ran in otel-agent)",
+      "source": "results/runs/2026-11-27/evidence-trace-tree.txt"
+    },
+    "live_sampling_counters": {
+      "spans_in_campaign_increase_40m": 35727.48,
+      "spans_out_campaign_increase_40m": 12152.09,
+      "tail_sampling_sampled_keep_errors": 2368,
+      "tail_sampling_not_sampled_baseline_10pct": 8011,
+      "source": "results/runs/2026-11-27/evidence-prometheus.txt"
+    }
+  },
+  "not_verified": [
+    "Cloud backends (S3/GCS object storage, managed Prometheus/Grafana, paging) - plan-only, not implemented.",
+    "Multi-replica tail-sampling gateway with trace-aware routing - plan-only.",
+    "Kubernetes versions above 1.34 on this Docker Desktop (cgroup v1).",
+    "dashboard rendering in a browser (dashboards were listed through the Grafana API, not visually inspected)."
+  ]
+}

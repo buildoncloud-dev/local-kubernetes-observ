@@ -1,0 +1,9 @@
+trace 756abfc072a6589b7ff5df37977f376f  (4 spans, 2 services)
+tempo url: http://127.0.0.1:30300/explore (datasource oac-tempo)
+
+web          GET /checkout                SPAN_KIND_SERVER     12.6ms status=UNSET pod=web-765c59dbb6-ssbtc id=a8nmkJyKAOU=
+  web          GET /api/orders              SPAN_KIND_CLIENT     12.5ms status=UNSET pod=web-765c59dbb6-ssbtc id=uSrIU7dgmwM=
+    orders-api   GET /api/orders              SPAN_KIND_SERVER     11.1ms status=UNSET pod=orders-api-568fd56545-9xv6z id=HWpiOAXS0v0=
+      orders-api   db.query orders              SPAN_KIND_CLIENT     11.1ms status=UNSET pod=orders-api-568fd56545-9xv6z id=AzAyYJu4CRc=
+
+k8s.pod.name / k8s.node.name on each resource come from the agent's k8sattributes processor, i.e. the spans really traversed otel-agent.

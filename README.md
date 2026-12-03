@@ -15,12 +15,18 @@ to Prometheus, Tempo and Loki. Grafana is provisioned from Git, and the SLO spec
 burn-rate alert to fire, and prints the measurement of how much trace volume tail
 sampling saved.
 
-> **Verified:** run end to end from a fresh `git clone` on a **cold cluster** on
-> **Windows 11 + Docker Desktop 29.9.2**, kind v0.24.0 (Kubernetes v1.31.0),
-> kube-prometheus-stack 92.17.0, Tempo 1.24.4, Loki 7.5.0, Grafana 13.3.0, OTel
-> Collector 0.111.0 — **6/6 assertions passed**, ~20 minutes wall clock (~5 min
-> bring-up + ~13 min of load phases). The numbers in
-> ["what `make demo` proves"](#what-make-demo-proves) are from that run.
+> **Verified (2026-11-27):** run end to end on a **cold cluster** and twice more
+> afterwards, on **WSL2 Ubuntu 22.04 on Windows 11 + Docker Desktop 29.9.3**,
+> kind v0.33.0 (Kubernetes v1.34.0, `kindest/node:v1.34.0`), kube-prometheus-stack
+> 94.1.0 (Prometheus v0.95.2), Tempo 1.24.4, Loki 7.7.0, OTel Collector 0.111.0 —
+> **6/6 assertions passed in all three runs**, 13 min 35 s for the cold one and
+> 13 min 03 s for the run quoted below (2 min baseline, 9 min incident, 90 s
+> recovery). Every number in
+> ["what `make demo` proves"](#what-make-demo-proves) is printed by that run's
+> own stdout; raw logs, live-cluster evidence, `summary.json` and the two charts
+> are in [`results/`](results/summary.md). Chart and tool versions are **not
+> pinned** by `scripts/k8s.py` — the versions above are what the registry served
+> on that date.
 
 ---
 
@@ -127,7 +133,7 @@ images, the node image and the three Helm charts are all fetched then.
 `kind` is downloaded automatically to `.bin/` if it is not on `PATH`.
 
 ```bash
-make demo          # ~15 min: bring-up, 2 min baseline, ~9 min incident, 90 s recovery
+make demo          # ~14 min measured: 7 min bring-up, 2 min baseline, ~3 min incident, 90 s recovery
 make up            # just the cluster + charts + workloads
 make down          # delete the cluster
 ```
@@ -238,12 +244,12 @@ SLI query in `slo/slo.yaml` is a stable contract instead of a moving target.
 
 The demo runs five phases and six assertions, and exits non-zero if any fail:
 
-| Phase | Duration | What happens |
+| Phase | Duration (nominal → measured 2026-11-27) | What happens |
 | --- | --- | --- |
-| 0 bring-up | ~5–8 min | kind cluster, 3 Helm releases, ConfigMaps, rollouts |
-| 1 baseline | 2 min | 20 rps of healthy `/checkout`; measure tail-sampling reduction |
-| 2 incident | ~9 min | 25 rps with `errors=true&latency_ms=1200`; wait for the burn-rate alert |
-| 3 recovery | 90 s | faults off, traffic healthy again |
+| 0 bring-up | ~5–8 min → 7 min 02 s cold / 29 s warm | kind cluster, 3 Helm releases, ConfigMaps, rollouts |
+| 1 baseline | 2 min → 2 min 00 s | 20 rps of healthy `/checkout`; measure tail-sampling reduction |
+| 2 incident | 540 s → 541 s observed | 25 rps with `errors=true&latency_ms=1200`; wait for the burn-rate alert (fired at t+165 s) |
+| 3 recovery | 90 s → 90 s | faults off, traffic healthy again |
 | 4 report | — | SLO table, assertions, PASS/FAIL |
 
 Assertions:
@@ -255,25 +261,26 @@ Assertions:
 5. both dashboards exist in Grafana (they came from ConfigMaps, not clicks)
 6. ≥ 5 SLO burn-rate alert rules are loaded in Prometheus
 
-Actual output of the verification run (fresh clone, cold cluster, Windows 11, Docker
-Desktop, 20 vCPU / 32 GB):
+Actual output of the primary 2026-11-27 run (WSL2 Ubuntu 22.04, Docker Desktop 29.9.3,
+20 vCPU / 31.2 GiB VM, warm cluster, with the `load.py` fix described below), copied
+verbatim from `results/runs/2026-11-27/demo-run-3.log`:
 
 ```
-  baseline     2400 req   20.0 rps  err   0.00%  p95    46.3ms
-  incident     2079 req    3.9 rps  err 100.00%  p95  1250.3ms
-  recovery     1808 req   20.1 rps  err   0.00%  p95    47.2ms
+  baseline     2400 req   20.0 rps  err   0.00%  p95    34.6ms
+  incident     7072 req   13.1 rps  err 100.00%  p95  1233.5ms
+  recovery     1808 req   20.1 rps  err   0.00%  p95    35.1ms
 
-  telemetry volume, healthy 2m window : 72.718 -> 6.851 spans/s  (90.58% reduction)
-  telemetry volume, whole campaign    : 34677 -> 14203 spans   (59.04% reduction)
+  telemetry volume, healthy 2m window : 79.848 -> 7.657 spans/s  (90.41% reduction)
+  telemetry volume, whole campaign    : 45110 -> 30325 spans  (32.77% reduction)
     (lower than the healthy number on purpose: every error and every slow trace is kept 100%)
-  time to detect (fault -> alert)     : 225s of faulting traffic
+  time to detect (fault -> alert)     : 541s of faulting traffic
 
   [PASS] tail-sampling reduction (healthy traffic) >= 60%
-         90.58%  (72.718 -> 6.851 spans/s)
+         90.41%  (79.848 -> 7.657 spans/s)
   [PASS] availability burn-rate alert fired during the incident
-         WebAvailabilityBurnRate1h after 225s
+         WebAvailabilityBurnRate1h after 165s
   [PASS] trace -> logs correlation (trace id present in both Tempo and Loki)
-         a547e8ba0bfed5d6a086a47a48ad3e1 found in 2 log line(s)
+         58c9c83d4b2f9f34d98b47c783ad4c found in 3 log line(s)
   [PASS] PII redacted before Loki (raw emails = 0, redacted lines > 0)
          0 raw / 200 redacted
   [PASS] dashboards provisioned from Git (ConfigMaps)
@@ -284,9 +291,22 @@ Desktop, 20 vCPU / 32 GB):
 DEMO PASSED
 ```
 
-The incident phase runs at ~4 rps, not 25: with 1.2 s of injected latency and 16
-client threads, throughput is latency-bound by construction. The alert still fires in
-~3 minutes because the error *ratio* is 100%.
+Two things in that output need explaining, both recorded in
+[Known limitations and issues hit](#known-limitations-and-issues-hit):
+
+* the `time to detect` line prints **phase elapsed** (541 s), not alert latency. The
+  authoritative number is in the assertion detail: `WebAvailabilityBurnRate1h after 165s`.
+* the campaign number (32.77%) is much lower than the healthy-window number because nine
+  minutes of 100% failures means every trace is an error trace and every one is kept.
+
+The incident phase runs at ~13 rps, not 25: with 1.2 s of injected latency and 16 client
+threads, throughput is latency-bound by construction (16 / 1.23 s ≈ 13). The alert still
+fires in under 3 minutes because the error *ratio* is 100%.
+
+The two earlier runs of the same day are in the same folder: `demo-run.log` (cold clone,
+as-shipped code) and `demo-run-2.log` (warm cluster). Both passed 6/6, and both show the
+incident phase stopping at ~160–180 s — that is the `load.py` bug described below, which
+run 3 fixes.
 
 ---
 
@@ -338,6 +358,10 @@ sum(rate(otelcol_exporter_sent_spans{exporter="otlp/tempo"}[2m]))
 
 ## What I would do in production
 
+**Plan-only:** nothing in this section is implemented or measured in this repository.
+Items 2, 3 and 5 additionally need cloud services (S3/GCS, a managed Prometheus or
+Grafana, a pager) that this POC deliberately does not use.
+
 1. **Break the single-replica gateway correctly.** Tail sampling needs trace affinity:
    use the `loadbalancing` exporter with `routing_key: traceID` in front of N gateways,
    or route by trace id at the agent. Do not just scale the Deployment — you will
@@ -380,12 +404,12 @@ sum(rate(otelcol_exporter_sent_spans{exporter="otlp/tempo"}[2m]))
 
 ## Limitations
 
-* **Windows-verified, not Linux-verified.** The reference run was Windows 11 + Docker
-  Desktop. On Linux/WSL the Makefile needs `make PY=python3 demo`, and a couple of the
-  findings above are Windows-specific (port exclusions, `::1` preference). Chart
-  versions are not pinned in `scripts/k8s.py`; the run above used
-  kube-prometheus-stack 92.17.0 / Tempo 1.24.4 / Loki 7.5.0 — pin them if you need
-  reproducibility.
+* **Verified on WSL2, not on a bare-metal Linux host or macOS.** The 2026-11-27 run was
+  Ubuntu 22.04 under WSL2 on Windows 11 + Docker Desktop 29.9.3 (cgroup v1). On Linux/WSL
+  the Makefile needs `make PY=python3 demo`. Chart versions are **not** pinned in
+  `scripts/k8s.py`; that run got kube-prometheus-stack 94.1.0 / Tempo 1.24.4 / Loki
+  7.7.0. Pin them if you need reproducibility — a newer chart can change pod names,
+  values keys or metric names your dashboards depend on.
 * `services/backend/telemetry.go` and `services/frontend/telemetry.go` are duplicated
   (~200 lines each) to keep each image self-contained. A shared Go module is the
   obvious next refactor.
@@ -397,6 +421,58 @@ sum(rate(otelcol_exporter_sent_spans{exporter="otlp/tempo"}[2m]))
   there is no auth on the OTLP receivers. All four are called out in the production
   section above.
 
+## Known limitations and issues hit
+
+Every item below was observed on 2026-11-27 in this repository; symptoms are quoted
+from `results/runs/2026-11-27/`.
+
+1. **A default kind node image will not start on this Docker Desktop.** cgroup v1 is
+   still what Docker Desktop reports (`docker info` → `CgroupVersion=1`), and
+   Kubernetes ≥ 1.35 refuses to run on it (`failCgroupV1`, KEP-5573). kind v0.33.0
+   defaults to a v1.37 node image, so the cluster fails at kubelet validation with
+   *"kubelet is configured to not run on a host using cgroup v1"*. Fix applied:
+   `kind/cluster.yaml` now pins `image: kindest/node:v1.34.0`. Remove the pin once the
+   engine runs cgroup v2.
+2. **`helm repo add` / `helm repo update` fail intermittently against GitHub Pages.**
+   Symptom: *"looks like `https://prometheus-community.github.io/helm-charts` is not a
+   valid chart repository or cannot be reached: Get …/index.yaml: EOF"*, which aborts
+   `make demo` inside `scripts/k8s.py` before anything is deployed. It hit the first
+   attempt of both runs; an immediate retry succeeded. `make up` is idempotent, so
+   re-running is the whole workaround — there is no retry loop in the script.
+3. **The incident phase silently ran 160–180 s instead of 540 s — found and fixed.**
+   `load.run_phase(..., progress=False)` never waited for `stop_at`: the only wait was
+   `for w in workers: w.join(timeout=10)`, i.e. 16 × 10 s = **160 s**, so a quiet phase
+   returned a partial summary while its worker threads kept sending in the background.
+   Symptoms in the first two runs: 2,080 and 2,082 requests (100% 5xx) in 181 s and
+   160 s, and a meaningless `3.9 rps` computed over the nominal 540 s. Fix applied: the
+   quiet branch now waits for `stop_at` (4 lines in `scripts/load.py`). Verified by a
+   standalone probe (asked 200 s, got 200.6 s, 5,008 requests) and by run 3 (541 s,
+   7,072 requests, 13.1 rps). The pre-fix runs are kept in the log so the difference is
+   auditable. Side effect worth knowing: the orphan threads used to keep hitting
+   `/checkout` during the *recovery* phase, so pre-fix recovery numbers are inflated.
+4. **A short incident flatters the campaign number.** Truncating the incident to 3 min
+   produced a "whole campaign" saving of 65.13%; a real 9-minute total-failure incident
+   gives **32.77%**, because every error trace is kept at 100%. Only the healthy-window
+   number (90.41%) is comparable across runs — it always measures 2 minutes of healthy
+   traffic.
+5. **`otelcol_receiver_accepted_spans` reads 0 once traffic stops.** The `rate(...[2m])`
+   queries behind `make measure` go to zero ~2 minutes after the load phase ends; use
+   `increase(...[30m])` for a campaign total
+   (`results/runs/2026-11-27/evidence-prometheus.txt` shows both forms).
+6. **Two reporting bugs in `scripts/demo.py` (left unfixed).** (a) It prints
+   `banner("5/5 assertions")` while six assertions run, and the summary line correctly
+   prints `6/6 assertions passed`. (b) Its `time to detect (fault -> alert)` line prints
+   `incident_elapsed` — the phase duration, 541 s in run 3 — instead of
+   `fired[…] - incident_started`, which is 165 s and is what the assertion detail line
+   correctly reports. Both are display-only, so the logs are left matching the code.
+7. **`KIND_VERSION = "v0.24.0"` in `scripts/k8s.py` is only the download fallback.**
+   When `kind` is already on `PATH` (v0.33.0 here) that constant is never used, which is
+   why the node image had to be pinned in `kind/cluster.yaml` instead (item 1).
+8. **No offline test target.** `make` has no `test` target: the only pre-cluster checks
+   are `python slo/generate.py`, `python scripts/bundle.py` and `go build ./...` in each
+   service (both services have no `_test.go` files, so `go test ./...` reports
+   `[no test files]`).
+
 ---
 
 ## Resume bullets
@@ -406,17 +482,17 @@ substitute yours from your own run.
 
 * Built a GitOps observability platform on **kind** where the OTel Collector
   (agent + gateway), Prometheus, Tempo, Loki and Grafana are entirely version-controlled,
-  with a single `make demo` that proves the pipeline end to end in under 20 minutes on a
-  laptop.
-* Cut trace write volume by **91%** (**79.87 → 7.05 spans/s**, measured from the
-  collector's own metrics) with a tail-sampling policy that keeps **100% of error and
-  >500ms traces** and 10% of the rest — 63% across the whole fault campaign, because
-  every error trace is kept by design.
+  with a single `make demo` that proves the pipeline end to end in 13 minutes on a
+  laptop (6/6 assertions, cold and warm cluster).
+* Cut trace write volume by **90.41%** (**79.848 → 7.657 spans/s**, measured from the
+  collector's own metrics over a 2-minute healthy window) with a tail-sampling policy
+  that keeps **100% of error and >500ms traces** and 10% of the rest — 32.77% across a
+  full 9-minute total-failure incident, because every error trace is kept by design.
 * Encoded **99.5% availability** and **p95 < 300ms** SLOs as Sloth-compatible YAML and
   generated **5 multi-window multi-burn-rate alerts** (14.4x/1h+5m …) with a 130-line
-  compiler; the fast-burn page fired **225 seconds** after fault injection, replacing a
+  compiler; the fast-burn page fired **165 seconds** after fault injection, replacing a
   static threshold with error-budget-aware paging.
 * Shipped PII redaction as collector configuration and proved it: **0 raw email
-  addresses** in Loki across a 4,000-request run (200 sampled lines all showed
+  addresses** in Loki across an 11,280-request run (200 sampled lines all showed
   `***@***`), with trace↔log correlation (`trace_id` on every log line) reducing a
   frontend→DB investigation to one click.

@@ -1,0 +1,13 @@
+loki query window: last 60 min, captured 2026-11-27T12:35:42Z
+lines matching '@example.com' (raw PII)      : 0
+lines matching '***@***'  (redacted)         : 5
+
+sample redacted lines:
+  {"body":"method=GET route=/checkout status=200 duration_ms=15 user=***@*** trace_id=87f13c044ed02edb5c894d56a335aa13 span_id=7202639e2e10f42f","traceid":"87f13c044ed02edb5c894d56a335aa13","spanid":"7202639e2e10f42f","severity":"INFO","attributes":{"url.path":"/checkout","user.email":"***@***"},"reso
+  {"body":"method=GET route=/checkout status=200 duration_ms=29 user=***@*** trace_id=4e49379daf537531184aefd383f62175 span_id=a8819a720a818ca1","traceid":"4e49379daf537531184aefd383f62175","spanid":"a8819a720a818ca1","severity":"INFO","attributes":{"url.path":"/checkout","user.email":"***@***"},"reso
+  {"body":"method=GET route=/api/orders status=200 duration_ms=15 user=***@*** trace_id=87f13c044ed02edb5c894d56a335aa13 span_id=34cce3033ba133b3","traceid":"87f13c044ed02edb5c894d56a335aa13","spanid":"34cce3033ba133b3","severity":"INFO","attributes":{"app.api_token":"tok_[REDACTED]","url.path":"/api/
+  {"body":"method=GET route=/api/orders status=200 duration_ms=29 user=***@*** trace_id=4e49379daf537531184aefd383f62175 span_id=38f7047cb71e8462","traceid":"4e49379daf537531184aefd383f62175","spanid":"38f7047cb71e8462","severity":"INFO","attributes":{"app.api_token":"tok_[REDACTED]","url.path":"/api/
+
+sample lines carrying trace_id:
+  {"body":"method=GET route=/checkout status=200 duration_ms=15 user=***@*** trace_id=87f13c044ed02edb5c894d56a335aa13 span_id=7202639e2e10f42f","traceid":"87f13c044ed02edb5c894d56a335aa13","spanid":"7202639e2e10f42f","severity":"INFO","attributes":{"url.path":"/checkout","user.email":"***@***"},"reso
+  {"body":"method=GET route=/checkout status=200 duration_ms=29 user=***@*** trace_id=4e49379daf537531184aefd383f62175 span_id=a8819a720a818ca1","traceid":"4e49379daf537531184aefd383f62175","spanid":"a8819a720a818ca1","severity":"INFO","attributes":{"url.path":"/checkout","user.email":"***@***"},"reso

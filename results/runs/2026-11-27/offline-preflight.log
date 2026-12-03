@@ -1,0 +1,13 @@
+=== offline preflight 2026-11-27T12:19:09Z
+--- python slo/generate.py
+wrote deploy/generated/slo-rules.yaml (2 SLOs, 5 burn-rate alerts)
+exit=0
+--- python scripts/bundle.py
+wrote deploy/generated/collector-configs.yaml
+wrote deploy/generated/dashboards.yaml (2 dashboards)
+exit=0
+--- generated files
+total 44
+-rw-r--r-- 1 purplesir purplesir  7466 Nov 27 17:49 collector-configs.yaml
+-rw-r--r-- 1 purplesir purplesir 24568 Nov 27 17:49 dashboards.yaml
+-rw-r--r-- 1 purplesir purplesir  8951 Nov 27 17:49 slo-rules.yaml

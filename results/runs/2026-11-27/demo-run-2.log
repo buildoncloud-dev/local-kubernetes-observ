@@ -1,0 +1,535 @@
+2026-11-27T12:41:18Z python3 scripts/demo.py
+2026-11-27T12:41:18Z 
+2026-11-27T12:41:18Z =============== otel-observability-as-code :: demo ===============
+2026-11-27T12:41:18Z 
+2026-11-27T12:41:18Z == 0/5 bring-up: kind, helm charts, workloads ===============================
+2026-11-27T12:41:18Z kind cluster 'otel-oac' already exists
+2026-11-27T12:41:18Z + docker build -t otel-oac/backend:dev services/backend
+2026-11-27T12:41:19Z #0 building with "default" instance using docker driver
+2026-11-27T12:41:19Z 
+2026-11-27T12:41:19Z #1 [internal] load build definition from Dockerfile
+2026-11-27T12:41:19Z #1 transferring dockerfile: 537B done
+2026-11-27T12:41:19Z #1 DONE 0.0s
+2026-11-27T12:41:19Z 
+2026-11-27T12:41:19Z #2 [internal] load metadata for docker.io/library/golang:1.26-alpine
+2026-11-27T12:41:19Z #2 ...
+2026-11-27T12:41:19Z 
+2026-11-27T12:41:19Z #3 [internal] load metadata for docker.io/library/alpine:3.20
+2026-11-27T12:41:19Z #3 DONE 0.3s
+2026-11-27T12:41:19Z 
+2026-11-27T12:41:19Z #2 [internal] load metadata for docker.io/library/golang:1.26-alpine
+2026-11-27T12:41:20Z #2 ...
+2026-11-27T12:41:20Z 
+2026-11-27T12:41:20Z #4 [auth] library/golang:pull token for registry-1.docker.io
+2026-11-27T12:41:20Z #4 DONE 0.0s
+2026-11-27T12:41:20Z 
+2026-11-27T12:41:20Z #2 [internal] load metadata for docker.io/library/golang:1.26-alpine
+2026-11-27T12:41:21Z #2 DONE 2.3s
+2026-11-27T12:41:21Z 
+2026-11-27T12:41:21Z #5 [internal] load .dockerignore
+2026-11-27T12:41:21Z #5 transferring context: 2B done
+2026-11-27T12:41:21Z #5 DONE 0.0s
+2026-11-27T12:41:21Z 
+2026-11-27T12:41:21Z #6 [stage-1 1/3] FROM docker.io/library/alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc
+2026-11-27T12:41:21Z #6 resolve docker.io/library/alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc 0.1s done
+2026-11-27T12:41:21Z #6 DONE 0.1s
+2026-11-27T12:41:21Z 
+2026-11-27T12:41:21Z #7 [build 1/6] FROM docker.io/library/golang:1.26-alpine@sha256:ecb67f987aa1a57794c91d19ade7ae0209f2f0f5496aaef9e6ae85ddf92d02ab
+2026-11-27T12:41:21Z #7 resolve docker.io/library/golang:1.26-alpine@sha256:ecb67f987aa1a57794c91d19ade7ae0209f2f0f5496aaef9e6ae85ddf92d02ab 0.1s done
+2026-11-27T12:41:21Z #7 DONE 0.1s
+2026-11-27T12:41:21Z 
+2026-11-27T12:41:21Z #8 [internal] load build context
+2026-11-27T12:41:21Z #8 transferring context: 113B done
+2026-11-27T12:41:21Z #8 DONE 0.0s
+2026-11-27T12:41:21Z 
+2026-11-27T12:41:21Z #9 [build 6/6] RUN go build -trimpath -ldflags="-s -w" -o /out/app .
+2026-11-27T12:41:21Z #9 CACHED
+2026-11-27T12:41:21Z 
+2026-11-27T12:41:21Z #10 [stage-1 2/3] RUN adduser -D -u 10001 app && apk add --no-cache ca-certificates
+2026-11-27T12:41:21Z #10 CACHED
+2026-11-27T12:41:21Z 
+2026-11-27T12:41:21Z #11 [build 4/6] RUN go mod download
+2026-11-27T12:41:21Z #11 CACHED
+2026-11-27T12:41:21Z 
+2026-11-27T12:41:21Z #12 [build 2/6] WORKDIR /src
+2026-11-27T12:41:21Z #12 CACHED
+2026-11-27T12:41:21Z 
+2026-11-27T12:41:21Z #13 [build 3/6] COPY go.mod go.sum ./
+2026-11-27T12:41:21Z #13 CACHED
+2026-11-27T12:41:21Z 
+2026-11-27T12:41:21Z #14 [build 5/6] COPY *.go ./
+2026-11-27T12:41:21Z #14 CACHED
+2026-11-27T12:41:21Z 
+2026-11-27T12:41:21Z #15 [stage-1 3/3] COPY --from=build /out/app /app
+2026-11-27T12:41:21Z #15 CACHED
+2026-11-27T12:41:21Z 
+2026-11-27T12:41:21Z #16 exporting to image
+2026-11-27T12:41:21Z #16 exporting layers done
+2026-11-27T12:41:21Z #16 exporting manifest sha256:b00c0fdab44e619d654cb16a4bef955815ea44b44b5f1a7e6b24b534e84e470b done
+2026-11-27T12:41:21Z #16 exporting config sha256:cef3901371590b83f04dfeda19f6854913ef5337609b45350c9a588b6d6b9418 done
+2026-11-27T12:41:21Z #16 exporting attestation manifest sha256:942e3116800edbdaa0ac6641b7aeaed64eeeb384f1e563946cdb4840029b6748 0.0s done
+2026-11-27T12:41:21Z #16 exporting manifest list sha256:5246777c67737620e6198a73f515bb59596a329042298dc5d7779aec9e5cb4bb 0.0s done
+2026-11-27T12:41:21Z #16 naming to docker.io/otel-oac/backend:dev
+2026-11-27T12:41:21Z #16 naming to docker.io/otel-oac/backend:dev done
+2026-11-27T12:41:21Z #16 unpacking to docker.io/otel-oac/backend:dev 0.0s done
+2026-11-27T12:41:21Z #16 DONE 0.1s
+2026-11-27T12:41:21Z + docker build -t otel-oac/frontend:dev services/frontend
+2026-11-27T12:41:22Z #0 building with "default" instance using docker driver
+2026-11-27T12:41:22Z 
+2026-11-27T12:41:22Z #1 [internal] load build definition from Dockerfile
+2026-11-27T12:41:22Z #1 transferring dockerfile: 537B done
+2026-11-27T12:41:22Z #1 DONE 0.0s
+2026-11-27T12:41:22Z 
+2026-11-27T12:41:22Z #2 [internal] load metadata for docker.io/library/alpine:3.20
+2026-11-27T12:41:22Z #2 DONE 0.0s
+2026-11-27T12:41:22Z 
+2026-11-27T12:41:22Z #3 [internal] load metadata for docker.io/library/golang:1.26-alpine
+2026-11-27T12:41:22Z #3 DONE 0.5s
+2026-11-27T12:41:22Z 
+2026-11-27T12:41:22Z #4 [internal] load .dockerignore
+2026-11-27T12:41:22Z #4 transferring context: 2B done
+2026-11-27T12:41:22Z #4 DONE 0.0s
+2026-11-27T12:41:22Z 
+2026-11-27T12:41:22Z #5 [build 1/6] FROM docker.io/library/golang:1.26-alpine@sha256:ecb67f987aa1a57794c91d19ade7ae0209f2f0f5496aaef9e6ae85ddf92d02ab
+2026-11-27T12:41:22Z #5 resolve docker.io/library/golang:1.26-alpine@sha256:ecb67f987aa1a57794c91d19ade7ae0209f2f0f5496aaef9e6ae85ddf92d02ab 0.1s done
+2026-11-27T12:41:22Z #5 DONE 0.1s
+2026-11-27T12:41:22Z 
+2026-11-27T12:41:22Z #6 [stage-1 1/3] FROM docker.io/library/alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc
+2026-11-27T12:41:22Z #6 resolve docker.io/library/alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc 0.1s done
+2026-11-27T12:41:22Z #6 DONE 0.1s
+2026-11-27T12:41:22Z 
+2026-11-27T12:41:22Z #7 [internal] load build context
+2026-11-27T12:41:22Z #7 transferring context: 113B done
+2026-11-27T12:41:22Z #7 DONE 0.0s
+2026-11-27T12:41:22Z 
+2026-11-27T12:41:22Z #8 [build 4/6] RUN go mod download
+2026-11-27T12:41:22Z #8 CACHED
+2026-11-27T12:41:22Z 
+2026-11-27T12:41:22Z #9 [stage-1 2/3] RUN adduser -D -u 10001 app && apk add --no-cache ca-certificates
+2026-11-27T12:41:22Z #9 CACHED
+2026-11-27T12:41:22Z 
+2026-11-27T12:41:22Z #10 [build 2/6] WORKDIR /src
+2026-11-27T12:41:22Z #10 CACHED
+2026-11-27T12:41:22Z 
+2026-11-27T12:41:22Z #11 [build 5/6] COPY *.go ./
+2026-11-27T12:41:22Z #11 CACHED
+2026-11-27T12:41:22Z 
+2026-11-27T12:41:22Z #12 [build 6/6] RUN go build -trimpath -ldflags="-s -w" -o /out/app .
+2026-11-27T12:41:22Z #12 CACHED
+2026-11-27T12:41:22Z 
+2026-11-27T12:41:22Z #13 [build 3/6] COPY go.mod go.sum ./
+2026-11-27T12:41:22Z #13 CACHED
+2026-11-27T12:41:22Z 
+2026-11-27T12:41:22Z #14 [stage-1 3/3] COPY --from=build /out/app /app
+2026-11-27T12:41:22Z #14 CACHED
+2026-11-27T12:41:22Z 
+2026-11-27T12:41:22Z #15 exporting to image
+2026-11-27T12:41:22Z #15 exporting layers done
+2026-11-27T12:41:22Z #15 exporting manifest sha256:5c127e946ec91ed8c850d942b0d52f5bb558a2bd3e738b95ca40be969e146b0c done
+2026-11-27T12:41:22Z #15 exporting config sha256:de5ea60aed0a13c86353ea59867d743b86f2f9996383e771eb9ccbed4aef5f02 done
+2026-11-27T12:41:22Z #15 exporting attestation manifest sha256:a33cc140eb71bfe1b87bb65f6c1ad88325a24bf6761d49b4d5d36e76514c664e 0.0s done
+2026-11-27T12:41:22Z #15 exporting manifest list sha256:8bd70443cbd8ea7178e21286d9853cadf9093a19beba40b29bbad579cba8338a 0.0s done
+2026-11-27T12:41:22Z #15 naming to docker.io/otel-oac/frontend:dev
+2026-11-27T12:41:23Z #15 naming to docker.io/otel-oac/frontend:dev done
+2026-11-27T12:41:23Z #15 unpacking to docker.io/otel-oac/frontend:dev 0.0s done
+2026-11-27T12:41:23Z #15 DONE 0.1s
+2026-11-27T12:41:23Z + /home/purplesir/.local/bin/kind load docker-image otel-oac/backend:dev otel-oac/frontend:dev --name otel-oac
+2026-11-27T12:41:23Z Image: "otel-oac/backend:dev" with ID "sha256:5246777c67737620e6198a73f515bb59596a329042298dc5d7779aec9e5cb4bb" not yet present on node "otel-oac-control-plane", loading...
+2026-11-27T12:41:23Z Image: "otel-oac/frontend:dev" with ID "sha256:8bd70443cbd8ea7178e21286d9853cadf9093a19beba40b29bbad579cba8338a" not yet present on node "otel-oac-control-plane", loading...
+2026-11-27T12:41:24Z + helm repo add prometheus-community https://prometheus-community.github.io/helm-charts --force-update
+2026-11-27T12:41:26Z "prometheus-community" has been added to your repositories
+2026-11-27T12:41:26Z + helm repo add grafana https://grafana.github.io/helm-charts --force-update
+2026-11-27T12:41:28Z "grafana" has been added to your repositories
+2026-11-27T12:41:28Z + helm repo update
+2026-11-27T12:41:28Z Hang tight while we grab the latest from your chart repositories...
+2026-11-27T12:41:29Z ...Successfully got an update from the "chaos-mesh" chart repository
+2026-11-27T12:41:29Z ...Successfully got an update from the "metrics-server" chart repository
+2026-11-27T12:41:29Z ...Successfully got an update from the "vmware-tanzu" chart repository
+2026-11-27T12:41:29Z ...Successfully got an update from the "qdrant" chart repository
+2026-11-27T12:41:29Z ...Successfully got an update from the "jetstack" chart repository
+2026-11-27T12:41:29Z ...Successfully got an update from the "cilium" chart repository
+2026-11-27T12:41:29Z ...Successfully got an update from the "argo" chart repository
+2026-11-27T12:41:29Z ...Successfully got an update from the "gitea" chart repository
+2026-11-27T12:41:29Z ...Unable to get an update from the "prometheus-community" chart repository (https://prometheus-community.github.io/helm-charts):
+2026-11-27T12:41:29Z 	unexpected EOF
+2026-11-27T12:41:29Z ...Successfully got an update from the "istio" chart repository
+2026-11-27T12:41:30Z ...Successfully got an update from the "vpa" chart repository
+2026-11-27T12:41:30Z ...Successfully got an update from the "grafana" chart repository
+2026-11-27T12:41:30Z ...Successfully got an update from the "fairwinds-stable" chart repository
+2026-11-27T12:41:30Z Error: failed to update the following repositories: [https://prometheus-community.github.io/helm-charts]
+2026-11-27T12:41:30Z command failed (1): helm repo update
+2026-11-27T12:41:30Z make: *** [Makefile:56: demo] Error 1
+MAKE_EXIT=2  (UTC 2026-11-27T12:41:30Z)
+--------------- RETRY after helm repo update EOF 2026-11-27T12:42:36Z ---------------
+2026-11-27T12:42:36Z python3 scripts/demo.py
+2026-11-27T12:42:36Z 
+2026-11-27T12:42:36Z =============== otel-observability-as-code :: demo ===============
+2026-11-27T12:42:36Z 
+2026-11-27T12:42:36Z == 0/5 bring-up: kind, helm charts, workloads ===============================
+2026-11-27T12:42:37Z kind cluster 'otel-oac' already exists
+2026-11-27T12:42:37Z + docker build -t otel-oac/backend:dev services/backend
+2026-11-27T12:42:37Z #0 building with "default" instance using docker driver
+2026-11-27T12:42:37Z 
+2026-11-27T12:42:37Z #1 [internal] load build definition from Dockerfile
+2026-11-27T12:42:37Z #1 transferring dockerfile: 537B done
+2026-11-27T12:42:37Z #1 DONE 0.0s
+2026-11-27T12:42:37Z 
+2026-11-27T12:42:37Z #2 [internal] load metadata for docker.io/library/alpine:3.20
+2026-11-27T12:42:37Z #2 DONE 0.0s
+2026-11-27T12:42:37Z 
+2026-11-27T12:42:37Z #3 [internal] load metadata for docker.io/library/golang:1.26-alpine
+2026-11-27T12:42:38Z #3 DONE 1.1s
+2026-11-27T12:42:38Z 
+2026-11-27T12:42:38Z #4 [internal] load .dockerignore
+2026-11-27T12:42:38Z #4 transferring context: 2B done
+2026-11-27T12:42:38Z #4 DONE 0.0s
+2026-11-27T12:42:38Z 
+2026-11-27T12:42:38Z #5 [build 1/6] FROM docker.io/library/golang:1.26-alpine@sha256:ecb67f987aa1a57794c91d19ade7ae0209f2f0f5496aaef9e6ae85ddf92d02ab
+2026-11-27T12:42:38Z #5 resolve docker.io/library/golang:1.26-alpine@sha256:ecb67f987aa1a57794c91d19ade7ae0209f2f0f5496aaef9e6ae85ddf92d02ab 0.1s done
+2026-11-27T12:42:38Z #5 DONE 0.1s
+2026-11-27T12:42:38Z 
+2026-11-27T12:42:38Z #6 [stage-1 1/3] FROM docker.io/library/alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc
+2026-11-27T12:42:38Z #6 resolve docker.io/library/alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc 0.1s done
+2026-11-27T12:42:38Z #6 DONE 0.1s
+2026-11-27T12:42:38Z 
+2026-11-27T12:42:38Z #7 [internal] load build context
+2026-11-27T12:42:38Z #7 transferring context: 113B done
+2026-11-27T12:42:38Z #7 DONE 0.0s
+2026-11-27T12:42:38Z 
+2026-11-27T12:42:38Z #8 [build 3/6] COPY go.mod go.sum ./
+2026-11-27T12:42:38Z #8 CACHED
+2026-11-27T12:42:38Z 
+2026-11-27T12:42:38Z #9 [build 6/6] RUN go build -trimpath -ldflags="-s -w" -o /out/app .
+2026-11-27T12:42:38Z #9 CACHED
+2026-11-27T12:42:38Z 
+2026-11-27T12:42:38Z #10 [stage-1 2/3] RUN adduser -D -u 10001 app && apk add --no-cache ca-certificates
+2026-11-27T12:42:38Z #10 CACHED
+2026-11-27T12:42:38Z 
+2026-11-27T12:42:38Z #11 [build 4/6] RUN go mod download
+2026-11-27T12:42:38Z #11 CACHED
+2026-11-27T12:42:38Z 
+2026-11-27T12:42:38Z #12 [build 5/6] COPY *.go ./
+2026-11-27T12:42:38Z #12 CACHED
+2026-11-27T12:42:38Z 
+2026-11-27T12:42:38Z #13 [build 2/6] WORKDIR /src
+2026-11-27T12:42:38Z #13 CACHED
+2026-11-27T12:42:38Z 
+2026-11-27T12:42:38Z #14 [stage-1 3/3] COPY --from=build /out/app /app
+2026-11-27T12:42:38Z #14 CACHED
+2026-11-27T12:42:38Z 
+2026-11-27T12:42:38Z #15 exporting to image
+2026-11-27T12:42:38Z #15 exporting layers done
+2026-11-27T12:42:38Z #15 exporting manifest sha256:b00c0fdab44e619d654cb16a4bef955815ea44b44b5f1a7e6b24b534e84e470b done
+2026-11-27T12:42:38Z #15 exporting config sha256:cef3901371590b83f04dfeda19f6854913ef5337609b45350c9a588b6d6b9418 done
+2026-11-27T12:42:38Z #15 exporting attestation manifest sha256:608dc0be5cc8bc9bb7804033a1b092f3653d0d0fca95aedb0ac927cdd590964f 0.0s done
+2026-11-27T12:42:38Z #15 exporting manifest list sha256:2f151654aa66c28f4bc6efcd328e7dda03a07dbea5ce323b129429bd74e5f36a 0.0s done
+2026-11-27T12:42:38Z #15 naming to docker.io/otel-oac/backend:dev
+2026-11-27T12:42:38Z #15 naming to docker.io/otel-oac/backend:dev done
+2026-11-27T12:42:38Z #15 unpacking to docker.io/otel-oac/backend:dev 0.0s done
+2026-11-27T12:42:38Z #15 DONE 0.1s
+2026-11-27T12:42:38Z + docker build -t otel-oac/frontend:dev services/frontend
+2026-11-27T12:42:39Z #0 building with "default" instance using docker driver
+2026-11-27T12:42:39Z 
+2026-11-27T12:42:39Z #1 [internal] load build definition from Dockerfile
+2026-11-27T12:42:39Z #1 transferring dockerfile: 537B done
+2026-11-27T12:42:39Z #1 DONE 0.0s
+2026-11-27T12:42:39Z 
+2026-11-27T12:42:39Z #2 [internal] load metadata for docker.io/library/alpine:3.20
+2026-11-27T12:42:39Z #2 DONE 0.0s
+2026-11-27T12:42:39Z 
+2026-11-27T12:42:39Z #3 [internal] load metadata for docker.io/library/golang:1.26-alpine
+2026-11-27T12:42:39Z #3 DONE 0.5s
+2026-11-27T12:42:39Z 
+2026-11-27T12:42:39Z #4 [internal] load .dockerignore
+2026-11-27T12:42:39Z #4 transferring context: 2B done
+2026-11-27T12:42:39Z #4 DONE 0.0s
+2026-11-27T12:42:39Z 
+2026-11-27T12:42:39Z #5 [stage-1 1/3] FROM docker.io/library/alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc
+2026-11-27T12:42:39Z #5 resolve docker.io/library/alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc 0.1s done
+2026-11-27T12:42:39Z #5 DONE 0.1s
+2026-11-27T12:42:39Z 
+2026-11-27T12:42:39Z #6 [build 1/6] FROM docker.io/library/golang:1.26-alpine@sha256:ecb67f987aa1a57794c91d19ade7ae0209f2f0f5496aaef9e6ae85ddf92d02ab
+2026-11-27T12:42:39Z #6 resolve docker.io/library/golang:1.26-alpine@sha256:ecb67f987aa1a57794c91d19ade7ae0209f2f0f5496aaef9e6ae85ddf92d02ab 0.1s done
+2026-11-27T12:42:39Z #6 DONE 0.1s
+2026-11-27T12:42:39Z 
+2026-11-27T12:42:39Z #7 [internal] load build context
+2026-11-27T12:42:39Z #7 transferring context: 113B done
+2026-11-27T12:42:40Z #7 DONE 0.0s
+2026-11-27T12:42:40Z 
+2026-11-27T12:42:40Z #8 [build 3/6] COPY go.mod go.sum ./
+2026-11-27T12:42:40Z #8 CACHED
+2026-11-27T12:42:40Z 
+2026-11-27T12:42:40Z #9 [build 6/6] RUN go build -trimpath -ldflags="-s -w" -o /out/app .
+2026-11-27T12:42:40Z #9 CACHED
+2026-11-27T12:42:40Z 
+2026-11-27T12:42:40Z #10 [stage-1 2/3] RUN adduser -D -u 10001 app && apk add --no-cache ca-certificates
+2026-11-27T12:42:40Z #10 CACHED
+2026-11-27T12:42:40Z 
+2026-11-27T12:42:40Z #11 [build 4/6] RUN go mod download
+2026-11-27T12:42:40Z #11 CACHED
+2026-11-27T12:42:40Z 
+2026-11-27T12:42:40Z #12 [build 5/6] COPY *.go ./
+2026-11-27T12:42:40Z #12 CACHED
+2026-11-27T12:42:40Z 
+2026-11-27T12:42:40Z #13 [build 2/6] WORKDIR /src
+2026-11-27T12:42:40Z #13 CACHED
+2026-11-27T12:42:40Z 
+2026-11-27T12:42:40Z #14 [stage-1 3/3] COPY --from=build /out/app /app
+2026-11-27T12:42:40Z #14 CACHED
+2026-11-27T12:42:40Z 
+2026-11-27T12:42:40Z #15 exporting to image
+2026-11-27T12:42:40Z #15 exporting layers done
+2026-11-27T12:42:40Z #15 exporting manifest sha256:5c127e946ec91ed8c850d942b0d52f5bb558a2bd3e738b95ca40be969e146b0c done
+2026-11-27T12:42:40Z #15 exporting config sha256:de5ea60aed0a13c86353ea59867d743b86f2f9996383e771eb9ccbed4aef5f02 done
+2026-11-27T12:42:40Z #15 exporting attestation manifest sha256:5f435bc0db7b728e6b24b9f88844be18eb57a9044d81d013b1000fa56bdb6f3d 0.0s done
+2026-11-27T12:42:40Z #15 exporting manifest list sha256:9184106114c10e776dd75a507a06086c0c968456d15d1ab989881b10f3b9d44f 0.0s done
+2026-11-27T12:42:40Z #15 naming to docker.io/otel-oac/frontend:dev
+2026-11-27T12:42:40Z #15 naming to docker.io/otel-oac/frontend:dev done
+2026-11-27T12:42:40Z #15 unpacking to docker.io/otel-oac/frontend:dev 0.0s done
+2026-11-27T12:42:40Z #15 DONE 0.2s
+2026-11-27T12:42:40Z + /home/purplesir/.local/bin/kind load docker-image otel-oac/backend:dev otel-oac/frontend:dev --name otel-oac
+2026-11-27T12:42:40Z Image: "otel-oac/backend:dev" with ID "sha256:2f151654aa66c28f4bc6efcd328e7dda03a07dbea5ce323b129429bd74e5f36a" not yet present on node "otel-oac-control-plane", loading...
+2026-11-27T12:42:40Z Image: "otel-oac/frontend:dev" with ID "sha256:9184106114c10e776dd75a507a06086c0c968456d15d1ab989881b10f3b9d44f" not yet present on node "otel-oac-control-plane", loading...
+2026-11-27T12:42:41Z + helm repo add prometheus-community https://prometheus-community.github.io/helm-charts --force-update
+2026-11-27T12:42:43Z "prometheus-community" has been added to your repositories
+2026-11-27T12:42:43Z + helm repo add grafana https://grafana.github.io/helm-charts --force-update
+2026-11-27T12:42:44Z "grafana" has been added to your repositories
+2026-11-27T12:42:44Z + helm repo update
+2026-11-27T12:42:45Z Hang tight while we grab the latest from your chart repositories...
+2026-11-27T12:42:45Z ...Successfully got an update from the "metrics-server" chart repository
+2026-11-27T12:42:45Z ...Successfully got an update from the "qdrant" chart repository
+2026-11-27T12:42:45Z ...Successfully got an update from the "chaos-mesh" chart repository
+2026-11-27T12:42:45Z ...Successfully got an update from the "vmware-tanzu" chart repository
+2026-11-27T12:42:45Z ...Successfully got an update from the "jetstack" chart repository
+2026-11-27T12:42:46Z ...Successfully got an update from the "cilium" chart repository
+2026-11-27T12:42:46Z ...Successfully got an update from the "argo" chart repository
+2026-11-27T12:42:46Z ...Successfully got an update from the "gitea" chart repository
+2026-11-27T12:42:46Z ...Successfully got an update from the "fairwinds-stable" chart repository
+2026-11-27T12:42:46Z ...Successfully got an update from the "vpa" chart repository
+2026-11-27T12:42:46Z ...Successfully got an update from the "istio" chart repository
+2026-11-27T12:42:46Z ...Successfully got an update from the "grafana" chart repository
+2026-11-27T12:42:46Z ...Successfully got an update from the "prometheus-community" chart repository
+2026-11-27T12:42:46Z Update Complete. ⎈Happy Helming!⎈
+2026-11-27T12:42:46Z + helm upgrade --install kube-prometheus-stack prometheus-community/kube-prometheus-stack --namespace observability --create-namespace -f charts/kube-prometheus-stack.values.yaml --wait --timeout 12m --atomic
+2026-11-27T12:42:46Z Flag --atomic has been deprecated, use --rollback-on-failure instead
+2026-11-27T12:42:53Z I1127 18:12:53.632816   33663 warnings.go:107] "Warning: spec.SessionAffinity is ignored for headless services"
+2026-11-27T12:42:53Z I1127 18:12:53.636099   33663 warnings.go:107] "Warning: spec.SessionAffinity is ignored for headless services"
+2026-11-27T12:42:53Z I1127 18:12:53.639493   33663 warnings.go:107] "Warning: spec.SessionAffinity is ignored for headless services"
+2026-11-27T12:42:53Z I1127 18:12:53.643078   33663 warnings.go:107] "Warning: spec.SessionAffinity is ignored for headless services"
+2026-11-27T12:42:53Z I1127 18:12:53.646529   33663 warnings.go:107] "Warning: spec.SessionAffinity is ignored for headless services"
+2026-11-27T12:43:30Z Release "kube-prometheus-stack" has been upgraded. Happy Helming!
+2026-11-27T12:43:30Z NAME: kube-prometheus-stack
+2026-11-27T12:43:30Z LAST DEPLOYED: Fri Nov 27 18:12:47 2026
+2026-11-27T12:43:30Z NAMESPACE: observability
+2026-11-27T12:43:30Z STATUS: deployed
+2026-11-27T12:43:30Z REVISION: 2
+2026-11-27T12:43:30Z DESCRIPTION: Upgrade complete
+2026-11-27T12:43:30Z TEST SUITE: None
+2026-11-27T12:43:30Z NOTES:
+2026-11-27T12:43:30Z kube-prometheus-stack has been installed. Check its status by running:
+2026-11-27T12:43:30Z   kubectl --namespace observability get pods -l "release=kube-prometheus-stack"
+2026-11-27T12:43:30Z 
+2026-11-27T12:43:30Z Get Grafana 'admin' user password by running:
+2026-11-27T12:43:30Z 
+2026-11-27T12:43:30Z   kubectl --namespace observability get secrets kube-prometheus-stack-grafana -o jsonpath="{.data.admin-password}" | base64 -d ; echo
+2026-11-27T12:43:30Z 
+2026-11-27T12:43:30Z Access Grafana local instance:
+2026-11-27T12:43:30Z 
+2026-11-27T12:43:30Z   export POD_NAME=$(kubectl --namespace observability get pod -l "app.kubernetes.io/name=grafana,app.kubernetes.io/instance=kube-prometheus-stack" -oname)
+2026-11-27T12:43:30Z   kubectl --namespace observability port-forward $POD_NAME 3000
+2026-11-27T12:43:30Z 
+2026-11-27T12:43:30Z Get your grafana admin user password by running:
+2026-11-27T12:43:30Z 
+2026-11-27T12:43:30Z   kubectl get secret --namespace observability -l app.kubernetes.io/component=admin-secret -o jsonpath="{.items[0].data.admin-password}" | base64 --decode ; echo
+2026-11-27T12:43:30Z 
+2026-11-27T12:43:30Z 
+2026-11-27T12:43:30Z Visit https://github.com/prometheus-operator/kube-prometheus for instructions on how to create & configure Alertmanager and Prometheus instances using the Operator.
+2026-11-27T12:43:30Z + helm upgrade --install tempo grafana/tempo --namespace observability --create-namespace -f charts/tempo.values.yaml --wait --timeout 8m --atomic
+2026-11-27T12:43:31Z Flag --atomic has been deprecated, use --rollback-on-failure instead
+2026-11-27T12:43:31Z level=WARN msg="this chart is deprecated"
+2026-11-27T12:43:31Z Release "tempo" has been upgraded. Happy Helming!
+2026-11-27T12:43:31Z NAME: tempo
+2026-11-27T12:43:31Z LAST DEPLOYED: Fri Nov 27 18:13:31 2026
+2026-11-27T12:43:31Z NAMESPACE: observability
+2026-11-27T12:43:31Z STATUS: deployed
+2026-11-27T12:43:31Z REVISION: 2
+2026-11-27T12:43:31Z DESCRIPTION: Upgrade complete
+2026-11-27T12:43:31Z TEST SUITE: None
+2026-11-27T12:43:31Z + helm upgrade --install loki grafana/loki --namespace observability --create-namespace -f charts/loki.values.yaml --wait --timeout 8m --atomic
+2026-11-27T12:43:32Z Flag --atomic has been deprecated, use --rollback-on-failure instead
+2026-11-27T12:43:33Z I1127 18:13:33.317525   33704 warnings.go:107] "Warning: spec.SessionAffinity is ignored for headless services"
+2026-11-27T12:43:33Z I1127 18:13:33.321011   33704 warnings.go:107] "Warning: spec.SessionAffinity is ignored for headless services"
+2026-11-27T12:43:33Z I1127 18:13:33.324428   33704 warnings.go:107] "Warning: spec.SessionAffinity is ignored for headless services"
+2026-11-27T12:43:33Z Release "loki" has been upgraded. Happy Helming!
+2026-11-27T12:43:33Z NAME: loki
+2026-11-27T12:43:33Z LAST DEPLOYED: Fri Nov 27 18:13:33 2026
+2026-11-27T12:43:33Z NAMESPACE: observability
+2026-11-27T12:43:33Z STATUS: deployed
+2026-11-27T12:43:33Z REVISION: 2
+2026-11-27T12:43:33Z DESCRIPTION: Upgrade complete
+2026-11-27T12:43:33Z TEST SUITE: None
+2026-11-27T12:43:33Z NOTES:
+2026-11-27T12:43:33Z ***********************************************************************
+2026-11-27T12:43:33Z  Welcome to Grafana Loki
+2026-11-27T12:43:33Z  Chart version: 7.7.0
+2026-11-27T12:43:33Z  Chart Name: loki
+2026-11-27T12:43:33Z  Loki version: 3.6.20
+2026-11-27T12:43:33Z ***********************************************************************
+2026-11-27T12:43:33Z 
+2026-11-27T12:43:33Z ** Please be patient while the chart is being deployed **
+2026-11-27T12:43:33Z 
+2026-11-27T12:43:33Z Tip:
+2026-11-27T12:43:33Z 
+2026-11-27T12:43:33Z   Watch the deployment status using the command: kubectl get pods -w --namespace observability
+2026-11-27T12:43:33Z 
+2026-11-27T12:43:33Z If pods are taking too long to schedule make sure pod affinity can be fulfilled in the current cluster.
+2026-11-27T12:43:33Z 
+2026-11-27T12:43:33Z ***********************************************************************
+2026-11-27T12:43:33Z Installed components:
+2026-11-27T12:43:33Z ***********************************************************************
+2026-11-27T12:43:33Z * loki
+2026-11-27T12:43:33Z 
+2026-11-27T12:43:33Z Loki has been deployed as a single binary.
+2026-11-27T12:43:33Z This means a single pod is handling reads and writes. You can scale that pod vertically by adding more CPU and memory resources.
+2026-11-27T12:43:33Z 
+2026-11-27T12:43:33Z 
+2026-11-27T12:43:33Z ***********************************************************************
+2026-11-27T12:43:33Z Sending logs to Loki
+2026-11-27T12:43:33Z ***********************************************************************
+2026-11-27T12:43:33Z 
+2026-11-27T12:43:33Z You can send logs from inside the cluster using the cluster DNS:
+2026-11-27T12:43:33Z 
+2026-11-27T12:43:33Z http://loki.observability.svc.cluster.local:3100/loki/api/v1/push
+2026-11-27T12:43:33Z 
+2026-11-27T12:43:33Z You can test to send data from outside the cluster by port-forwarding the gateway to your local machine:
+2026-11-27T12:43:33Z 
+2026-11-27T12:43:33Z   kubectl port-forward --namespace observability svc/loki 3100:3100 &
+2026-11-27T12:43:33Z 
+2026-11-27T12:43:33Z And then using http://127.0.0.1:3100/loki/api/v1/push URL as shown below:
+2026-11-27T12:43:33Z 
+2026-11-27T12:43:33Z ```
+2026-11-27T12:43:33Z curl -H "Content-Type: application/json" -XPOST -s "http://127.0.0.1:3100/loki/api/v1/push"  \
+2026-11-27T12:43:33Z --data-raw "{\"streams\": [{\"stream\": {\"job\": \"test\"}, \"values\": [[\"$(date +%s)000000000\", \"fizzbuzz\"]]}]}"
+2026-11-27T12:43:33Z ```
+2026-11-27T12:43:33Z 
+2026-11-27T12:43:33Z Then verify that Loki did receive the data using the following command:
+2026-11-27T12:43:33Z 
+2026-11-27T12:43:33Z ```
+2026-11-27T12:43:33Z curl "http://127.0.0.1:3100/loki/api/v1/query_range" --data-urlencode 'query={job="test"}' | jq .data.result
+2026-11-27T12:43:33Z ```
+2026-11-27T12:43:33Z 
+2026-11-27T12:43:33Z ***********************************************************************
+2026-11-27T12:43:33Z Connecting Grafana to Loki
+2026-11-27T12:43:33Z ***********************************************************************
+2026-11-27T12:43:33Z 
+2026-11-27T12:43:33Z If Grafana operates within the cluster, you'll set up a new Loki datasource by utilizing the following URL:
+2026-11-27T12:43:33Z 
+2026-11-27T12:43:33Z http://loki.observability.svc.cluster.local:3100/
+2026-11-27T12:43:33Z + /usr/bin/python3 slo/generate.py
+2026-11-27T12:43:33Z wrote deploy/generated/slo-rules.yaml (2 SLOs, 5 burn-rate alerts)
+2026-11-27T12:43:33Z + /usr/bin/python3 scripts/bundle.py
+2026-11-27T12:43:33Z wrote deploy/generated/collector-configs.yaml
+2026-11-27T12:43:33Z wrote deploy/generated/dashboards.yaml (2 dashboards)
+2026-11-27T12:43:33Z + kubectl apply -f deploy/00-namespace.yaml
+2026-11-27T12:43:34Z namespace/observability unchanged
+2026-11-27T12:43:34Z + kubectl apply -f deploy/generated
+2026-11-27T12:43:34Z configmap/otel-agent-config unchanged
+2026-11-27T12:43:34Z configmap/otel-gateway-config unchanged
+2026-11-27T12:43:34Z configmap/oac-dashboards unchanged
+2026-11-27T12:43:35Z prometheusrule.monitoring.coreos.com/slo-web-availability unchanged
+2026-11-27T12:43:35Z prometheusrule.monitoring.coreos.com/slo-web-latency unchanged
+2026-11-27T12:43:35Z + kubectl apply -f deploy
+2026-11-27T12:43:35Z namespace/observability unchanged
+2026-11-27T12:43:35Z serviceaccount/otel-collector unchanged
+2026-11-27T12:43:35Z clusterrole.rbac.authorization.k8s.io/otel-collector unchanged
+2026-11-27T12:43:35Z clusterrolebinding.rbac.authorization.k8s.io/otel-collector unchanged
+2026-11-27T12:43:35Z daemonset.apps/otel-agent unchanged
+2026-11-27T12:43:35Z service/otel-agent unchanged
+2026-11-27T12:43:35Z deployment.apps/otel-gateway configured
+2026-11-27T12:43:35Z service/otel-gateway unchanged
+2026-11-27T12:43:35Z servicemonitor.monitoring.coreos.com/otel-gateway-app-metrics unchanged
+2026-11-27T12:43:35Z servicemonitor.monitoring.coreos.com/otel-gateway-telemetry unchanged
+2026-11-27T12:43:35Z deployment.apps/orders-api unchanged
+2026-11-27T12:43:35Z service/orders-api unchanged
+2026-11-27T12:43:35Z deployment.apps/web unchanged
+2026-11-27T12:43:35Z service/web unchanged
+2026-11-27T12:43:36Z configmap/oac-datasources unchanged
+2026-11-27T12:43:36Z + kubectl -n observability rollout status ds/otel-agent --timeout=300s
+2026-11-27T12:43:36Z daemon set "otel-agent" successfully rolled out
+2026-11-27T12:43:36Z + kubectl -n observability rollout status deploy/otel-gateway --timeout=300s
+2026-11-27T12:43:36Z deployment "otel-gateway" successfully rolled out
+2026-11-27T12:43:36Z + kubectl -n observability rollout status deploy/orders-api --timeout=300s
+2026-11-27T12:43:36Z deployment "orders-api" successfully rolled out
+2026-11-27T12:43:36Z + kubectl -n observability rollout status deploy/web --timeout=300s
+2026-11-27T12:43:37Z deployment "web" successfully rolled out
+2026-11-27T12:43:37Z   ready: prometheus
+2026-11-27T12:43:37Z   ready: grafana
+2026-11-27T12:43:37Z up: ok
+2026-11-27T12:43:37Z   ready: grafana
+2026-11-27T12:43:37Z 
+2026-11-27T12:43:37Z == 1/5 baseline: healthy traffic ============================================
+2026-11-27T12:43:37Z   fault switch -> {'errors': False, 'latency_ms': 0}
+2026-11-27T12:44:07Z   [baseline]    608 req  err   0.00%  p95    35.4ms
+2026-11-27T12:44:37Z   [baseline]   1200 req  err   0.00%  p95    35.2ms
+2026-11-27T12:45:07Z   [baseline]   1808 req  err   0.00%  p95    35.1ms
+2026-11-27T12:45:37Z   [baseline]   2400 req  err   0.00%  p95    35.0ms
+2026-11-27T12:45:37Z   [baseline] done: 2400 req, 20.0 rps, err 0.0%, p95 35.0ms
+2026-11-27T12:45:37Z   tail sampling: 80.343 spans/s in -> 7.276 spans/s out = 90.94% reduction
+2026-11-27T12:45:37Z 
+2026-11-27T12:45:37Z == 2/5 incident: 100% 5xx + 1.2s DB latency (error budget burn) =============
+2026-11-27T12:45:37Z   waiting for WebAvailabilityBurnRate1h (timeout 720s)
+2026-11-27T12:45:37Z   fault switch -> {'errors': True, 'latency_ms': 1200}
+2026-11-27T12:45:37Z   t+   0s  burn(1h)=69.89x    slow(10m)=57.8%    firing=['WebAvailabilityBurnRate1h']
+2026-11-27T12:48:17Z   incident result: 2082 req, 100.0% 5xx, p95 1233.2ms
+2026-11-27T12:48:17Z 
+2026-11-27T12:48:17Z == 3/5 recovery: faults off =================================================
+2026-11-27T12:48:17Z   fault switch -> {'errors': False, 'latency_ms': 0}
+2026-11-27T12:48:47Z   [recovery]    608 req  err   0.00%  p95    34.6ms
+2026-11-27T12:49:17Z   [recovery]   1200 req  err   0.00%  p95    34.9ms
+2026-11-27T12:49:47Z   [recovery]   1808 req  err   0.00%  p95    35.1ms
+2026-11-27T12:49:47Z   [recovery] done: 1808 req, 20.1 rps, err 0.0%, p95 35.1ms
+2026-11-27T12:49:47Z 
+2026-11-27T12:49:47Z == 4/5 SLO state ============================================================
+2026-11-27T12:49:47Z SLO           window     fires at   burn rate  state    alert
+2026-11-27T12:49:47Z --------------------------------------------------------------------------------------------
+2026-11-27T12:49:47Z availability  1h            14.4x      72.80x  firing   WebAvailabilityBurnRate1h <== FIRING
+2026-11-27T12:49:47Z availability  6h             6.0x      72.80x  firing   WebAvailabilityBurnRate6h <== FIRING
+2026-11-27T12:49:47Z availability  3d             1.0x      72.80x  firing   WebAvailabilityBurnRate3d <== FIRING
+2026-11-27T12:49:47Z latency       10m           14.4x       6.50x  inactive WebLatencyBurnRate10m
+2026-11-27T12:49:47Z latency       6h             6.0x       7.02x  firing   WebLatencyBurnRate6h <== FIRING
+2026-11-27T12:49:47Z --------------------------------------------------------------------------------------------
+2026-11-27T12:49:47Z burn rate = current error ratio / error budget ratio; an alert fires when the long AND
+2026-11-27T12:49:47Z the short window both exceed the threshold for 2m. Alerts come from deploy/generated/slo-rules.yaml.
+2026-11-27T12:49:47Z 
+2026-11-27T12:49:47Z == 5/5 assertions ===========================================================
+2026-11-27T12:49:49Z 
+2026-11-27T12:49:49Z == results ==================================================================
+2026-11-27T12:49:49Z   baseline     2400 req   20.0 rps  err   0.00%  p95    35.0ms
+2026-11-27T12:49:49Z   incident     2082 req    3.9 rps  err 100.00%  p95  1233.2ms
+2026-11-27T12:49:49Z   recovery     1808 req   20.1 rps  err   0.00%  p95    35.1ms
+2026-11-27T12:49:49Z 
+2026-11-27T12:49:49Z   telemetry volume, healthy 2m window : 80.343 -> 7.276 spans/s  (90.94% reduction)
+2026-11-27T12:49:49Z   telemetry volume, whole campaign   : 33760 -> 11026 spans  (67.34% reduction)
+2026-11-27T12:49:49Z     (lower than the healthy number on purpose: every error and every slow trace is kept 100%)
+2026-11-27T12:49:49Z   time to detect (fault -> alert)     : 160s of faulting traffic
+2026-11-27T12:49:49Z 
+2026-11-27T12:49:49Z   [PASS] tail-sampling reduction (healthy traffic) >= 60%
+2026-11-27T12:49:49Z          90.94%  (80.343 -> 7.276 spans/s)
+2026-11-27T12:49:49Z   [PASS] availability burn-rate alert fired during the incident
+2026-11-27T12:49:49Z          WebAvailabilityBurnRate1h after 0s
+2026-11-27T12:49:49Z   [PASS] trace -> logs correlation (trace id present in both Tempo and Loki)
+2026-11-27T12:49:49Z          3bca3c5e6ed2766b4eaaa737e56124b4 found in 2 log line(s)
+2026-11-27T12:49:49Z   [PASS] PII redacted before Loki (raw emails = 0, redacted lines > 0)
+2026-11-27T12:49:49Z          0 raw / 200 redacted
+2026-11-27T12:49:49Z   [PASS] dashboards provisioned from Git (ConfigMaps)
+2026-11-27T12:49:49Z          found ['oac-red', 'oac-traces']
+2026-11-27T12:49:49Z   [PASS] SLO burn-rate rules generated and loaded by Prometheus
+2026-11-27T12:49:49Z          5 rules: WebAvailabilityBurnRate1h, WebAvailabilityBurnRate3d, WebAvailabilityBurnRate6h, WebLatencyBurnRate10m, WebLatencyBurnRate6h
+2026-11-27T12:49:49Z 
+2026-11-27T12:49:49Z   6/6 assertions passed
+2026-11-27T12:49:49Z 
+2026-11-27T12:49:49Z   Grafana  : http://127.0.0.1:30300  (user admin; `make status` prints the generated login)  -> folder 'otel-oac'
+2026-11-27T12:49:49Z   Prometheus: http://127.0.0.1:30090/alerts
+2026-11-27T12:49:49Z 
+2026-11-27T12:49:49Z DEMO PASSED
+MAKE_EXIT=0  (UTC 2026-11-27T12:49:49Z)

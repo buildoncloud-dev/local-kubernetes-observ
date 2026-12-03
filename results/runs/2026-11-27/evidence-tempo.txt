@@ -1,0 +1,10 @@
+tempo search (last 10 min): 5 traces
+  461864446ddfe547b0942e00e3f13fac  root=web  spans=[{'spanID': '2e216142c8892d37', 'startTimeUnixNano': '1795782399443145894', 'durationNanos': '24148391'}, {'spanID': 'f0242a48b498f6c7', 'startTimeUnixNano': '1795782399443141867', 'durationNanos': '24210035'}, {'spanID': 'e1805a73fc34a4dd', 'startTimeUnixNano': '1795782399443828377', 'durationNanos': '23047112'}]
+  3a0ce2a09fdea61ef98d70bcc2de3c02  root=web  spans=[{'spanID': 'ce75425be8ec934a', 'startTimeUnixNano': '1795782398642664503', 'durationNanos': '15500533'}, {'spanID': 'afb2bb5db587f06b', 'startTimeUnixNano': '1795782398642663585', 'durationNanos': '15578123'}, {'spanID': 'a9e3bb57a83c56f8', 'startTimeUnixNano': '1795782398642015993', 'durationNanos': '16443031'}]
+  36bd21774075ae0475951209815c8a69  root=web  spans=[{'spanID': '8f12709962082782', 'startTimeUnixNano': '1795782397855349977', 'durationNanos': '25042925'}, {'spanID': 'b826f6d1ca27a906', 'startTimeUnixNano': '1795782397855343183', 'durationNanos': '25093258'}, {'spanID': '3a0d3485b6569808', 'startTimeUnixNano': '1795782397851174493', 'durationNanos': '29413662'}]
+  7c53973cc9c0f679640cb147b3077b2e  root=web  spans=[{'spanID': '436fac588c266c53', 'startTimeUnixNano': '1795782396238003178', 'durationNanos': '23500520'}, {'spanID': '4ca7e6a0d4216ab0', 'startTimeUnixNano': '1795782396237997382', 'durationNanos': '23547753'}, {'spanID': '93996a2b07c4023d', 'startTimeUnixNano': '1795782396237720152', 'durationNanos': '23992576'}]
+  69722fa8595f92f9581f3f808bde0e46  root=web  spans=[{'spanID': '1672e0ca590199f7', 'startTimeUnixNano': '1795782393839251923', 'durationNanos': '12477807'}, {'spanID': '5dcd09be493c8400', 'startTimeUnixNano': '1795782393839229160', 'durationNanos': '12597076'}, {'spanID': 'd522f517e49ea327', 'startTimeUnixNano': '1795782393836408897', 'durationNanos': '15735707'}]
+
+trace 461864446ddfe547b0942e00e3f13fac: 4 spans across 2 services
+  orders-api     2 span(s)
+  web            2 span(s)

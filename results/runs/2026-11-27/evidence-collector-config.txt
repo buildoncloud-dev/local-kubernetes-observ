@@ -1,0 +1,19 @@
+== otel-agent-config (live ConfigMap key config.yaml) vs collector/agent.yaml
+dbdf54dd92486327a0578d60f8d43d963e1a4a8c3bdc6cf28e214e3a1d5a6b69  /home/purplesir/projects/2026-09-22/local-kubernetes-observ/results/runs/2026-11-27/live-otel-agent-config.yaml
+dbdf54dd92486327a0578d60f8d43d963e1a4a8c3bdc6cf28e214e3a1d5a6b69  collector/agent.yaml
+identical: True
+
+== otel-gateway-config (live ConfigMap key config.yaml) vs collector/gateway.yaml
+e4c02715ba5e1caad6a566ce8ffb793bf22308ecdb11a157fc717aa84eafedd3  /home/purplesir/projects/2026-09-22/local-kubernetes-observ/results/runs/2026-11-27/live-otel-gateway-config.yaml
+e4c02715ba5e1caad6a566ce8ffb793bf22308ecdb11a157fc717aa84eafedd3  collector/gateway.yaml
+identical: True
+
+== tail_sampling block as mounted in the cluster
+  tail_sampling:
+    decision_wait: 10s
+      - name: keep-errors
+          status_codes: [ERROR]
+      - name: keep-slow
+          threshold_ms: 500
+      - name: baseline-10pct
+      processors: [memory_limiter, k8sattributes, tail_sampling, batch]

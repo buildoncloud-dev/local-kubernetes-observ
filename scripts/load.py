@@ -115,6 +115,13 @@ def run_phase(base: str, path: str = "/checkout", rps: int = 20, duration: float
             stats = summarize(snap, max(1.0, duration - (stop_at - time.time())))
             print(f"  [{label}] {stats['requests']:>6} req  err {stats['error_rate_pct']:>6.2f}%  "
                   f"p95 {stats['p95_ms']:>7.1f}ms", flush=True)
+    else:
+        # quiet mode still has to wait for the phase. Without this the only wait
+        # is `join(timeout=10)` per worker below, so a quiet phase returns after
+        # threads x 10s (160s with 16 threads) with a partial row count, while
+        # the workers keep hammering the target in the background until stop_at.
+        while time.time() < stop_at:
+            time.sleep(min(5.0, max(0.1, stop_at - time.time())))
 
     for w in workers:
         w.join(timeout=10)

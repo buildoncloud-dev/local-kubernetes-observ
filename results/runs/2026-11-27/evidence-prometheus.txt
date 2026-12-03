@@ -1,0 +1,15 @@
+SLO burn-rate alert rules loaded: 5
+  WebAvailabilityBurnRate1h        state=firing    health=ok        group=slo:web:availability
+  WebAvailabilityBurnRate3d        state=firing    health=ok        group=slo:web:availability
+  WebAvailabilityBurnRate6h        state=firing    health=ok        group=slo:web:availability
+  WebLatencyBurnRate10m            state=inactive  health=ok        group=slo:web:latency
+  WebLatencyBurnRate6h             state=inactive  health=ok        group=slo:web:latency
+
+  spans in (receiver accepted, rate 2m)                      = 0
+  spans out to Tempo (exporter sent, rate 2m)                = 0
+  tail_sampling decisions: sampled                           = 2368
+  tail_sampling decisions: not sampled (baseline-10pct)      = 8011
+  spans in, whole campaign (increase 40m)                    = 35727.48
+  spans out to Tempo, whole campaign (increase 40m)          = 12152.09486095238
+  SLI error ratio 1h                                         = 0.25475229438413244
+  error budget                                               = 0.005

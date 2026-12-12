@@ -475,24 +475,3 @@ from `results/runs/2026-11-27/`.
 
 ---
 
-## Resume bullets
-
-Every number below is printed by `make demo` (reference-run values inlined);
-substitute yours from your own run.
-
-* Built a GitOps observability platform on **kind** where the OTel Collector
-  (agent + gateway), Prometheus, Tempo, Loki and Grafana are entirely version-controlled,
-  with a single `make demo` that proves the pipeline end to end in 13 minutes on a
-  laptop (6/6 assertions, cold and warm cluster).
-* Cut trace write volume by **90.41%** (**79.848 → 7.657 spans/s**, measured from the
-  collector's own metrics over a 2-minute healthy window) with a tail-sampling policy
-  that keeps **100% of error and >500ms traces** and 10% of the rest — 32.77% across a
-  full 9-minute total-failure incident, because every error trace is kept by design.
-* Encoded **99.5% availability** and **p95 < 300ms** SLOs as Sloth-compatible YAML and
-  generated **5 multi-window multi-burn-rate alerts** (14.4x/1h+5m …) with a 130-line
-  compiler; the fast-burn page fired **165 seconds** after fault injection, replacing a
-  static threshold with error-budget-aware paging.
-* Shipped PII redaction as collector configuration and proved it: **0 raw email
-  addresses** in Loki across an 11,280-request run (200 sampled lines all showed
-  `***@***`), with trace↔log correlation (`trace_id` on every log line) reducing a
-  frontend→DB investigation to one click.
